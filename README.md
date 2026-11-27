@@ -1,8 +1,19 @@
+<div align="center">
+
 # 💊 SNSDM — Sistema Nacional de Seguimiento y Disponibilidad de Medicamentos
 
+[![Live Demo](https://img.shields.io/badge/Live_Demo-Vercel-000000?logo=vercel&logoColor=white)](https://sistema-de-medicamentos-nacional.vercel.app)
+[![React 18](https://img.shields.io/badge/React-18.3-61DAFB?logo=react&logoColor=black)](https://react.dev/)
+[![Vite 6](https://img.shields.io/badge/Vite-6.0-646CFF?logo=vite&logoColor=white)](https://vite.dev/)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-3.4-38B2AC?logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-10b981.svg)](LICENSE)
+
 **Universidad del Tolima — Facultad de Ingeniería de Sistemas**  
-**Ingeniería de Software IV Semestre — 2026**  
-**Docente:** Edna Lucero Triana Salgado
+**Ingeniería de Software IV Semestre — 2026** · **Docente:** Edna Lucero Triana Salgado
+
+**[Probar Demo en Vivo](https://sistema-de-medicamentos-nacional.vercel.app)** · [Problemática](#-problemática) · [Funcionalidades](#-funcionalidades-principales) · [Credenciales de Prueba](#-credenciales-de-prueba) · [Instalación](#-instalación)
+
+</div>
 
 ---
 
@@ -192,6 +203,7 @@ src/
 
 ---
 
-## 🌐 Repositorio
+## 👨‍💻 Autor y Licencia
 
-[https://github.com/Sebas0317/sistema-de-medicamentos-nacional.git](https://github.com/Sebas0317/sistema-de-medicamentos-nacional.git)
+Desarrollado junto al equipo CIPA — coordinado por **Juan Sebastián Sandoval** ([@Sebas0317](https://github.com/Sebas0317)), Bogotá, Colombia.  
+Distribuido bajo la [Licencia MIT](LICENSE).

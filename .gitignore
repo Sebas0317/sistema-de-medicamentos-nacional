@@ -4,3 +4,7 @@ dist
 *.local
 .env
 .DS_Store
+
+# Vercel
+.vercel/
+.vercel
