@@ -1,115 +1,81 @@
-<div align="center">
+# SNSDM — Sistema Nacional de Seguimiento y Disponibilidad de Medicamentos
 
-# 💊 SNSDM — Sistema Nacional de Seguimiento y Disponibilidad de Medicamentos
+Prototipo web desarrollado para **Ingeniería de Software (IV Semestre)** en la **Universidad del Tolima – CAT Kennedy** (Bogotá, 2026).
 
-[![Live Demo](https://img.shields.io/badge/Live_Demo-Vercel-000000?logo=vercel&logoColor=white)](https://sistema-de-medicamentos-nacional.vercel.app)
-[![React 18](https://img.shields.io/badge/React-18.3-61DAFB?logo=react&logoColor=black)](https://react.dev/)
-[![Vite 6](https://img.shields.io/badge/Vite-6.0-646CFF?logo=vite&logoColor=white)](https://vite.dev/)
-[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-3.4-38B2AC?logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-10b981.svg)](LICENSE)
+[![Demo en vivo](https://img.shields.io/badge/Demo-Vercel-111827?style=flat-square&logo=vercel&logoColor=white)](https://sistema-de-medicamentos-nacional.vercel.app)
+[![Figma](https://img.shields.io/badge/Prototipo-Figma-0ACF83?style=flat-square&logo=figma&logoColor=white)](https://www.figma.com/design/tfkhWfMoKbrxcA63MGrYQs/METODOGO?m=auto&t=1yK5kL3ufluJYwrb-1)
+[![React 18](https://img.shields.io/badge/React-18.3-2563EB?style=flat-square&logo=react&logoColor=white)](https://react.dev/)
+[![Vite 6](https://img.shields.io/badge/Vite-6-646CFF?style=flat-square&logo=vite&logoColor=white)](https://vite.dev/)
+[![Vitest](https://img.shields.io/badge/Tests-Vitest-16A34A?style=flat-square&logo=vitest&logoColor=white)](https://vitest.dev/)
+[![Licencia MIT](https://img.shields.io/badge/Licencia-MIT-6B7280?style=flat-square)](LICENSE)
 
-**Universidad del Tolima — Facultad de Ingeniería de Sistemas**  
-**Ingeniería de Software IV Semestre — 2026** · **Docente:** Edna Lucero Triana Salgado
-
-**[Probar Demo en Vivo](https://sistema-de-medicamentos-nacional.vercel.app)** · [Problemática](#-problemática) · [Funcionalidades](#-funcionalidades-principales) · [Credenciales de Prueba](#-credenciales-de-prueba) · [Instalación](#-instalación)
-
-</div>
+> **Demo desplegada:** [sistema-de-medicamentos-nacional.vercel.app](https://sistema-de-medicamentos-nacional.vercel.app)  
+> **Prototipo inicial en Figma (METODOGO):** [Ver pantallas de diseño](https://www.figma.com/design/tfkhWfMoKbrxcA63MGrYQs/METODOGO?m=auto&t=1yK5kL3ufluJYwrb-1)
 
 ---
 
-## 📋 Problemática
+## Contexto y alcance
 
-En Colombia, la **falta de disponibilidad de medicamentos** en farmacias y hospitales es un problema recurrente que afecta a millones de pacientes. Los principales puntos críticos son:
+Cuando un paciente en Colombia sale de consulta con una fórmula médica, suele encontrarse con el mismo problema: no sabe en qué farmacia hay existencias reales, tiene que desplazarse entre varias sedes o esperar autorizaciones manuales de la EPS sin trazabilidad clara. Por otro lado, farmacias y proveedores trabajan con inventarios aislados y sin alertas tempranas de desabastecimiento.
 
-- **Fragmentación de la información**: No existe un sistema unificado que permita a pacientes, EPS, farmacias y proveedores conocer en tiempo real la disponibilidad de medicamentos.
-- **Procesos manuales y lentos**: Las autorizaciones de medicamentos por parte de las EPS se manejan con trámites presenciales o llamadas telefónicas, generando demoras de días o semanas.
-- **Desabastecimiento evitable**: Los proveedores no reciben alertas tempranas sobre stock crítico, lo que lleva a rupturas de inventario que podrían prevenirse.
-- **Falta de trazabilidad**: No hay un historial clínico accesible que integre diagnósticos, fórmulas médicas, autorizaciones y entregas.
-- **Ineficiencia en dispensación**: Las farmacias carecen de herramientas digitales para gestionar inventarios, confirmar entregas y registrar fallos de suministro.
+**SNSDM** modela en una sola interfaz web el flujo completo entre **pacientes, EPS, farmacias, proveedores y administradores**: consulta de disponibilidad, reserva con cita, validación de autorizaciones, control de stock, confirmación de entregas y auditoría de eventos.
 
----
-
-## ✅ Nuestra solución
-
-**SNSDM** es un prototipo web que integra a los cuatro actores del ecosistema farmacéutico colombiano en una sola plataforma, demostrando cómo la tecnología puede resolver estos problemas:
-
-| Problema | Solución implementada |
-|----------|----------------------|
-| Información fragmentada | Base de datos centralizada con consulta en tiempo real de disponibilidad |
-| Autorizaciones lentas | Flujo digital de solicitud → aprobación/rechazo con notificaciones instantáneas |
-| Desabastecimiento | Alertas automáticas de stock crítico + dashboard de tendencias |
-| Sin trazabilidad | Historial clínico completo con citas, fórmulas, autorizaciones y entregas |
-| Gestión manual de inventario | Panel de control con semáforo de stock, ajustes rápidos y reportes |
+**Qué incluye y qué queda fuera de este prototipo:**
+- Incluye el flujo completo en frontend con datos simulados realistas (15 medicamentos con código ATC, 5 farmacias en Bogotá, 5 EPS, 5 centros de salud, 23 usuarios, fórmulas médicas y citas), persistencia local con Zustand, mapas con Leaflet, gráficas con Recharts y exportación de reportes en PDF/CSV.
+- No se integra con APIs reales de EPS, hospitales ni entidades gubernamentales (alcance definido como prototipo académico funcional, siguiendo el acta del proyecto y los principios de protección de datos de la Ley 1581 de 2012).
 
 ---
 
-## 🚀 Funcionalidades principales
+## Portales por rol
 
-### 👤 Paciente
-- **Login con OTP**: 3 canales (correo, SMS, WhatsApp), código mock `1234`
-- **Buscar medicamentos**: Disponibilidad en tiempo real por farmacia
-- **Reservar medicamentos**: Con o sin autorización de EPS, reprogramación de citas
-- **Mis reservas**: Seguimiento completo con estado y reprogramación
-- **Mis citas médicas**: Calendario visual con historial
-- **Historial médico**: Citas realizadas con detalle, fórmulas activas/vencidas, reservar medicamentos desde fórmula, solicitar autorización de extensión a la EPS, descargar historial clínico
-- **Farmacias cercanas**: Mapa Leaflet con geolocalización, favoritos
-- **Chat**: Comunicación directa con farmacias
+| Rol | Qué puede hacer en el prototipo |
+| --- | --- |
+| **Paciente** | Iniciar sesión con contraseña o código OTP (`1234` por correo, SMS o WhatsApp), consultar disponibilidad por farmacia, reservar medicamentos (retiro en sede o domicilio), reprogramar o cancelar reservas, ver citas en calendario, revisar fórmulas activas/vencidas, pedir extensión de fórmula a la EPS, ubicar farmacias y centros en mapa y descargar su historial clínico en JSON. |
+| **EPS** | Revisar indicadores de solicitudes, aprobar o rechazar autorizaciones de medicamentos con motivo obligatorio y extender fórmulas médicas vencidas por 90 días. |
+| **Farmacia** | Gestionar el inventario con semáforo de stock, registrar entradas/salidas con historial de movimientos, marcar entregas como listas, confirmar dispensación con firma digital y comprobante PDF o registrar fallos de entrega. |
+| **Proveedor** | Monitorear alertas de stock crítico en todas las farmacias, registrar nuevos lotes con fecha de vencimiento (sumando automáticamente al inventario) y comunicarse por chat con farmacias. |
+| **Administrador** | Consultar métricas globales del sistema, generar y exportar reportes en PDF, CSV (Excel) o imagen PNG con filtro por fechas, y auditar cada evento registrado con filtros y descarga CSV. |
 
-### 🏥 EPS
-- **Dashboard**: Estadísticas de solicitudes, aprobaciones y rechazos con gráficas
-- **Solicitudes pendientes**: Aprobación/rechazo con motivo, incluye extensiones de fórmulas médicas
-- **Historial de autorizaciones**: Filtros por estado, fecha y paciente
-
-### 💊 Farmacia
-- **Dashboard**: Resumen de operaciones, entregas pendientes y completadas
-- **Gestión de inventario**: Tabla con semáforo visual (verde/amarillo/rojo), ajustes rápidos de stock
-- **Confirmar entregas**: Flujo completo con registro de fallos y motivo
-
-### 🚚 Proveedor
-- **Dashboard**: Monitoreo de stock en todas las farmacias, gráficas de demanda y suministros
-- **Alertas de stock**: Notificaciones de inventario crítico
-- **Registrar suministro**: Formulario con lotes, cantidades y fechas de vencimiento
-- **Mensajes**: Chat con farmacias
-
-### ⚙️ Compartido
-- **Modo oscuro**: Toggle persistente en localStorage
-- **Notificaciones**: En tiempo real con badge en navbar
-- **Perfil**: Edición de datos, cambio de contraseña, programación de notificaciones
-- **Selector de color acento**: 6 colores disponibles
-- **Chat flotante**: Comunicación entre roles
-- **Exportación PDF y CSV**: Reportes con encabezado institucional
+Funciones transversales disponibles en todos los portales: modo oscuro persistente, selector de color de acento, panel de notificaciones en tiempo real, programación de recordatorios y edición de perfil / cambio de contraseña.
 
 ---
 
-## 👥 Equipo CIPA
+## Arquitectura y diseño (UML)
 
-| Integrante | Rol |
-|------------|-----|
-| Juan Sebastian Sandoval | Desarrollo frontend y store |
-| Andres Cipamocha | Mock data y lógica de negocio |
-| Cebastian Molina | Componentes UI y diseño responsive |
-| Diego Lavacude | Documentación y testing |
+El diseño del sistema se estructuró bajo metodología **Scrum** (15 historias de usuario, 10 casos de uso y 14 requisitos funcionales) y principios **SOLID**, separando responsabilidades en 10 paquetes de dominio para mantener bajo acoplamiento:
+
+- **Núcleo de operación:** `reservation` y `delivery` orquestan el flujo principal.
+- **Base transversal:** `auth` (identidad y OTP, sin dependencias hacia el negocio) y `audit` (sumidero centralizado de trazabilidad).
+- **Módulos de soporte:** `inventory`, `authorization`, `geolocation`, `notification`, `configuration` y `reporting` (consume solo desde `audit`).
+
+![Diagrama de paquetes SNSDM](docs/diagrams/paquetes.png)
+
+<details>
+<summary>Ver Diagrama de Clases</summary>
+
+![Diagrama de clases SNSDM](docs/diagrams/clases.png)
+
+</details>
+
+<details>
+<summary>Ver Diagrama de Secuencia (búsqueda, autorización EPS y entrega)</summary>
+
+![Diagrama de secuencia SNSDM](docs/diagrams/secuencia.png)
+
+</details>
+
+<details>
+<summary>Ver Mapa de Historias de Usuario por actor</summary>
+
+![Mapa de historias de usuario SNSDM](docs/diagrams/historias-usuario.png)
+
+</details>
 
 ---
 
-## 🛠️ Stack tecnológico
+## Cómo ejecutar el proyecto
 
-| Tecnología | Versión | Propósito |
-|------------|---------|-----------|
-| React | 18.3 | Interfaz de usuario |
-| Vite | 6.0 | Bundler y dev server |
-| React Router | 6.28 | Navegación por roles |
-| Zustand | 5.0 | Estado global con persistencia |
-| Tailwind CSS | 3.4 | Estilos utilitarios |
-| Lucide React | 0.460 | Íconos |
-| Recharts | 2.13 | Gráficas interactivas |
-| Leaflet + react-leaflet | 1.9 / 4.2 | Mapas interactivos |
-| jsPDF + jspdf-autotable | 4.2 | Exportación PDF |
-| html2canvas | — | Captura de gráficas |
-
----
-
-## 📦 Instalación
+Requisitos: **Node.js 18+** y **npm**.
 
 ```bash
 git clone https://github.com/Sebas0317/sistema-de-medicamentos-nacional.git
@@ -118,92 +84,70 @@ npm install
 npm run dev
 ```
 
-La aplicación se abrirá automáticamente en `http://localhost:5173`.
+Se levanta en `http://localhost:5173`.
 
-### Compartir en red (ngrok)
+### Scripts disponibles
 
-```bash
-npm run share
+| Comando | Descripción |
+| --- | --- |
+| `npm run dev` | Inicia el servidor de desarrollo con Vite |
+| `npm run build` | Genera el bundle de producción en `dist/` |
+| `npm run preview` | Sirve localmente el build de producción |
+| `npm test` | Ejecuta la suite de pruebas unitarias y de componentes con Vitest |
+| `npm run test:watch` | Ejecuta Vitest en modo observación |
+| `npm run share` | Expone el puerto `5173` con ngrok para pruebas en otros dispositivos |
+
+---
+
+## Credenciales de prueba
+
+Todas las cuentas vienen precargadas en `src/data/mockUsuarios.js`:
+
+| Rol | Usuario / Documento | Contraseña | Notas |
+| --- | --- | --- | --- |
+| **Paciente** | `1020345678` | `paciente123` | Afiliado a EPS Sanitas (`eps1`). También acepta OTP con código `1234`. |
+| **EPS** | `eps@sanitas.com` | `eps123` | También disponibles `eps@sura.com`, `eps@nuevaeps.com`, `eps@coomeva.com`, `eps@compensar.com`. |
+| **Farmacia** | `farmacia@audifarma.com` | `farmacia123` | También disponibles `cruzverde`, `farmaservice`, `colsubsidio` y `pasteur`. |
+| **Proveedor** | `proveedor@medifarma.com` | `proveedor123` | También disponible `proveedor@lafrancol.com`. |
+| **Admin** | `admin@snsdm.gov.co` | `admin123` | Acceso a métricas globales, reportes y auditoría. |
+
+---
+
+## Estructura del proyecto
+
+```text
+├── docs/diagrams/          # Diagramas UML del proyecto (paquetes, clases, secuencia e historias)
+├── src/
+│   ├── __tests__/          # Pruebas unitarias de reglas de negocio e integración de vistas (Vitest)
+│   ├── components/         # Componentes compartidos y específicos por rol (Navbar, Modal, Chat, etc.)
+│   ├── data/               # 12 archivos de datos mock con integridad referencial validada
+│   ├── hooks/              # useInventarioAlerts y useRelativeTime
+│   ├── pages/              # Vistas organizadas por portal: paciente, eps, farmacia, proveedor, admin y shared
+│   ├── routes/             # AppRouter.jsx con rutas protegidas por rol
+│   └── store/              # useStore.js (estado global con Zustand y persistencia selectiva)
+├── vercel.json             # Rewrites para SPA en Vercel
+└── vite.config.js          # Configuración de Vite y Vitest
 ```
 
 ---
 
-## 🔑 Credenciales de prueba
+## Stack principal
 
-| Rol | Usuario | Contraseña |
-|-----|---------|------------|
-| **Paciente** | Documento 1020345678 | `paciente123` |
-| **EPS** | `eps@nuevaeps.com` | `eps123` |
-| **Farmacia** | `farmacia@audifarma.com` | `farmacia123` |
-| **Proveedor** | `proveedor@medifarma.com` | `proveedor123` |
-| **Admin** | `admin@snsdm.gov.co` | `admin123` |
-
-OTP mock: código `1234`, cualquier documento de 8–10 dígitos funciona.
+- **Frontend:** React 18, React Router 6, Tailwind CSS 3, Lucide React
+- **Estado:** Zustand 5 (persistencia selectiva en `localStorage` sin almacenar contraseñas)
+- **Visualización y mapas:** Recharts, Leaflet + React Leaflet
+- **Exportación:** jsPDF + `jspdf-autotable` (PDF), `html2canvas` (PNG), exportación CSV con escape seguro
+- **Pruebas:** Vitest, Testing Library (`@testing-library/react`, `@testing-library/jest-dom`), jsdom
 
 ---
 
-## 🗂️ Estructura del proyecto
+## Equipo (CIPA)
 
-```
-src/
-├── data/                        # Datos mock (10 archivos)
-│   ├── mockUsuarios.js          # 23 usuarios (10 pacientes, 5 EPS, 5 farmacias, 2 proveedores, 1 admin)
-│   ├── mockMedicamentos.js      # 15 medicamentos
-│   ├── mockInventario.js        # 75 registros (5 farmacias × 15 medicamentos)
-│   ├── mockReservas.js          # 25 reservas
-│   ├── mockAutorizaciones.js    # 18 autorizaciones con diagnósticos CIE-10
-│   ├── mockEntregas.js          # 16 entregas
-│   ├── mockSuministros.js       # 18 suministros
-│   ├── mockFarmacias.js         # 5 farmacias
-│   ├── mockEPS.js               # 5 EPS
-│   ├── mockCentrosSalud.js      # 5 centros de salud
-│   ├── mockCitasMedicas.js      # 16 citas médicas
-│   └── mockFormulasMedicas.js   # 14 fórmulas médicas
-├── store/
-│   └── useStore.js              # Estado global Zustand (1000+ líneas)
-├── routes/
-│   └── AppRouter.jsx            # Router con 8 rutas protegidas por rol
-├── pages/
-│   ├── paciente/                # 7 páginas
-│   ├── eps/                     # 3 páginas
-│   ├── farmacia/                # 3 páginas
-│   ├── proveedor/               # 5 páginas
-│   ├── admin/                   # 3 páginas
-│   └── shared/                  # Perfil, LandingPage
-├── components/
-│   └── shared/                  # Navbar, Modal, Badge, Toast, Chat, etc.
-└── App.jsx                      # Entry point
-```
+Proyecto académico desarrollado en la **Universidad del Tolima – Facultad de Ingeniería de Sistemas (IDEAD, CAT Kennedy)** bajo la dirección de la docente **Edna Lucero Triana Salgado**.
 
----
+- **Juan Sebastian Sandoval** — [@Sebas0317](https://github.com/Sebas0317)
+- **Andres Cipamocha**
+- **Cebastian Molina**
+- **Diego Lavacude**
 
-## 📊 Reglas de negocio implementadas
-
-1. **Reserva de medicamentos**: Verifica disponibilidad en inventario antes de reservar
-2. **Autorizaciones automáticas**: Al reservar un medicamento que requiere autorización, se crea una solicitud pendiente para la EPS
-3. **Aprobación de autorización**: Confirma la reserva, descuenta stock y crea una entrega pendiente
-4. **Rechazo de autorización**: Cancela la reserva automáticamente con notificación al paciente
-5. **Extensión de fórmulas**: La EPS puede aprobar extensión de fórmula vencida por 90 días
-6. **Confirmación de entrega**: Descuenta stock definitivamente, genera comprobante
-7. **Registro de fallo**: Las farmacias pueden marcar entregas como fallidas con motivo
-8. **Stock crítico**: stock ≤ stock mínimo → alertas automáticas al proveedor
-9. **Registro de suministro**: Suma stock al inventario de la farmacia
-10. **Vencimiento automático**: Las reservas vencidas se cancelan automáticamente al ingresar al dashboard
-11. **Notificaciones programadas**: El paciente puede programar recordatorios que se ejecutan cada 30 segundos
-12. **Chat**: Mensajes persistentes entre farmacia y proveedor con filtro por farmacia
-
----
-
-## 🔒 Seguridad
-
-- **Rutas protegidas**: Cada rol tiene acceso exclusivo a sus páginas
-- **Persistencia selectiva**: Solo datos no sensibles se guardan en localStorage
-- **Autenticación mock**: Login con hash de contraseña simulado
-- **OTP**: Validación de código de un solo uso
-
----
-
-## 👨‍💻 Autor y Licencia
-
-Desarrollado junto al equipo CIPA — coordinado por **Juan Sebastián Sandoval** ([@Sebas0317](https://github.com/Sebas0317)), Bogotá, Colombia.  
-Distribuido bajo la [Licencia MIT](LICENSE).
+Distribuido bajo licencia [MIT](LICENSE).
