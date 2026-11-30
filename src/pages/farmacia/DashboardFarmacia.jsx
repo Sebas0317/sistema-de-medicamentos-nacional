@@ -7,20 +7,27 @@ import Breadcrumb from '../../components/shared/Breadcrumb'
 import StatCard from '../../components/shared/StatCard'
 import Badge from '../../components/shared/Badge'
 import Modal from '../../components/shared/Modal'
-import useRelativeTime from '../../hooks/useRelativeTime'
 import ChatPanel from '../../components/chat/ChatPanel'
+
+const DEV_ROLE_COLORS = {
+  paciente: 'bg-blue-100 text-blue-600',
+  eps: 'bg-green-100 text-green-600',
+  farmacia: 'bg-amber-100 text-amber-600',
+  proveedor: 'bg-red-100 text-red-600',
+  admin: 'bg-purple-100 text-purple-600',
+}
 
 export default function DashboardFarmacia() {
   const navigate = useNavigate()
   const usuarioActual = useStore((s) => s.usuarioActual)
   const inventario = useStore((s) => s.inventario)
+  useStore((s) => s.entregas)
   const getEntregasPorFarmacia = useStore((s) => s.getEntregasPorFarmacia)
   const actualizarStock = useStore((s) => s.actualizarStock)
   const medicamentos = useStore((s) => s.medicamentos)
   const usuarios = useStore((s) => s.usuarios)
   const devSetUser = useStore((s) => s.devSetUser)
   const ultimoAcceso = useStore((s) => s.ultimoAcceso)
-  const { formatRelativeTime } = useRelativeTime()
 
   const [devOpen, setDevOpen] = useState(false)
 
@@ -38,7 +45,7 @@ export default function DashboardFarmacia() {
   // Stock crítico ordenado
   const criticos = invFarmacia
     .filter((i) => i.stock <= i.stockMinimo)
-    .sort((a, b) => a.stock / a.stockMinimo - b.stock / b.stockMinimo)
+    .sort((a, b) => a.stock / (a.stockMinimo || 1) - b.stock / (b.stockMinimo || 1))
     .slice(0, 5)
     .map((i) => {
       const med = medicamentos.find((m) => m.id === i.medicamentoId)
@@ -176,41 +183,37 @@ export default function DashboardFarmacia() {
         )}
       </Modal>
 
-      {/* Dev: cambio rápido de usuario */}
-      <div className="fixed top-20 right-4 z-40">
-        <button
-          onClick={() => setDevOpen(!devOpen)}
-          className="flex items-center gap-1.5 px-2.5 py-1.5 bg-gray-900/80 text-white text-xs font-medium rounded-lg hover:bg-gray-900 transition-colors backdrop-blur-sm"
-        >
-          <GitBranch size={12} />
-          Dev
-        </button>
-        {devOpen && (
-          <div className="mt-1 bg-white rounded-xl border border-gray-200 shadow-xl p-3 w-64 max-h-72 overflow-y-auto">
-            <p className="text-xs font-medium text-gray-500 mb-2 uppercase tracking-wider">Cambio rápido de usuario</p>
-            {usuarios.map(u => (
-              <button
-                key={u.id}
-                onClick={() => { devSetUser(u.id); setDevOpen(false) }}
-                className={`w-full text-left px-3 py-2 text-sm rounded-lg transition-colors ${
-                  u.id === usuarioActual?.id
-                    ? 'bg-gray-100 font-medium text-gray-900'
-                    : 'text-gray-600 hover:bg-gray-50'
-                }`}
-              >
-                <span className="font-medium">{u.nombre.split(' ')[0]}</span>
-                <span className={`ml-2 text-xs px-1.5 py-0.5 rounded ${
-                  u.rol === 'paciente' ? 'bg-blue-100 text-blue-600' :
-                  u.rol === 'eps' ? 'bg-green-100 text-green-600' :
-                  u.rol === 'farmacia' ? 'bg-amber-100 text-amber-600' :
-                  u.rol === 'proveedor' ? 'bg-red-100 text-red-600' :
-                  'bg-purple-100 text-purple-600'
-                }`}>{u.rol}</span>
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
+      {/* Dev: cambio rápido de usuario (solo en desarrollo local) */}
+      {import.meta.env.DEV && (
+        <div className="fixed top-20 right-4 z-40">
+          <button
+            onClick={() => setDevOpen(!devOpen)}
+            className="flex items-center gap-1.5 px-2.5 py-1.5 bg-gray-900/80 text-white text-xs font-medium rounded-lg hover:bg-gray-900 transition-colors backdrop-blur-sm"
+          >
+            <GitBranch size={12} />
+            Dev
+          </button>
+          {devOpen && (
+            <div className="mt-1 bg-white rounded-xl border border-gray-200 shadow-xl p-3 w-64 max-h-72 overflow-y-auto">
+              <p className="text-xs font-medium text-gray-500 mb-2 uppercase tracking-wider">Cambio rápido de usuario</p>
+              {usuarios.map(u => (
+                <button
+                  key={u.id}
+                  onClick={() => { devSetUser(u.id); setDevOpen(false) }}
+                  className={`w-full text-left px-3 py-2 text-sm rounded-lg transition-colors ${
+                    u.id === usuarioActual?.id
+                      ? 'bg-gray-100 font-medium text-gray-900'
+                      : 'text-gray-600 hover:bg-gray-50'
+                  }`}
+                >
+                  <span className="font-medium">{u.nombre.split(' ')[0]}</span>
+                  <span className={`ml-2 text-xs px-1.5 py-0.5 rounded ${DEV_ROLE_COLORS[u.rol] || 'bg-gray-100 text-gray-600'}`}>{u.rol}</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
       <ChatPanel />
     </div>
   )

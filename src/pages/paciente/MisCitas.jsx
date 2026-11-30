@@ -19,12 +19,40 @@ const authBadgeVariant = {
   pendiente: 'warning'
 }
 
+const DAY_HEADERS = [
+  { id: 'dom', label: 'D' },
+  { id: 'lun', label: 'L' },
+  { id: 'mar', label: 'M' },
+  { id: 'mie', label: 'M' },
+  { id: 'jue', label: 'J' },
+  { id: 'vie', label: 'V' },
+  { id: 'sab', label: 'S' },
+]
+
 export default function MisCitas() {
   const navigate = useNavigate()
   const usuarioActual = useStore((s) => s.usuarioActual)
   const reservasState = useStore((s) => s.reservas)
-  const reservas = reservasState.filter(r => r.pacienteId === usuarioActual?.id)
-  const hoy = new Date().toISOString().split('T')[0]
+  const medicamentos = useStore((s) => s.medicamentos)
+  const farmacias = useStore((s) => s.farmacias)
+  const autorizaciones = useStore((s) => s.autorizaciones)
+  const reservas = reservasState
+    .filter(r => r.pacienteId === usuarioActual?.id)
+    .map(r => {
+      const med = medicamentos.find(m => m.id === r.medicamentoId)
+      const farm = farmacias.find(f => f.id === r.farmaciaId)
+      const auth = r.autorizacionId ? autorizaciones.find(a => a.id === r.autorizacionId) : null
+      return {
+        ...r,
+        medicamentoNombre: med ? med.nombre : '',
+        medicamento: med || null,
+        farmaciaNombre: farm ? farm.nombre : '',
+        farmacia: farm || null,
+        autorizacion: auth || null
+      }
+    })
+  const now = new Date()
+  const hoy = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
 
   const [calendarDate, setCalendarDate] = useState(new Date())
   const [selectedDate, setSelectedDate] = useState(null)
@@ -34,7 +62,6 @@ export default function MisCitas() {
   const reservaDates = new Set(reservas.map(r => r.fechaReclamacion))
 
   const monthNames = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre']
-  const dayHeaders = ['D', 'L', 'M', 'M', 'J', 'V', 'S']
 
   function getCalendarDays(y, m) {
     const firstDay = new Date(y, m, 1).getDay()
@@ -115,8 +142,8 @@ export default function MisCitas() {
           </div>
 
           <div className="grid grid-cols-7 text-center text-sm text-gray-400 mb-1">
-            {dayHeaders.map((d) => (
-              <div key={d} className="py-1">{d}</div>
+            {DAY_HEADERS.map((d) => (
+              <div key={d.id} className="py-1">{d.label}</div>
             ))}
           </div>
 
@@ -124,8 +151,8 @@ export default function MisCitas() {
             {calendarDays.map((d, i) => {
               const dateStr = formatDate(year, month, d.day)
               const hasAppt = d.current && reservaDates.has(dateStr)
-              const today = isToday(year, month, d.day)
-              const isSelected = selectedDate === dateStr
+              const today = d.current && isToday(year, month, d.day)
+              const isSelected = d.current && selectedDate === dateStr
 
               return (
                 <div
@@ -213,7 +240,7 @@ export default function MisCitas() {
                     )}
                   </div>
                   <button
-                    onClick={() => navigate('/paciente/farmacias', { state: { lugarId: cita.farmaciaId, tab: 'centros' } })}
+                    onClick={() => navigate('/paciente/farmacias', { state: { lugarId: cita.farmaciaId, tab: 'farmacias' } })}
                     className="mt-3 w-full py-2 text-sm font-medium text-accent bg-accent/10 hover:bg-accent/20 rounded-lg transition-colors"
                   >
                     Cómo llegar

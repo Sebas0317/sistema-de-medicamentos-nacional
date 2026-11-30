@@ -29,11 +29,11 @@ export default function LoginEPS() {
     if (!validate()) return
     setLoading(true)
     setTimeout(() => {
-      const result = login(email, password)
-      if (result.ok && result.usuario.rol === 'eps') {
+      const result = login(email, password, 'eps')
+      if (result.ok) {
         navigate('/eps/dashboard')
       } else {
-        setError('Credenciales inválidas o no tienes permisos de EPS')
+        setError(result.error || 'Credenciales inválidas o no tienes permisos de EPS')
       }
       setLoading(false)
     }, 500)

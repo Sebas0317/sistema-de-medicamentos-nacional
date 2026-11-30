@@ -1,18 +1,21 @@
 import { useNavigate } from 'react-router-dom'
 import { Users, Pill, Building2, ShoppingCart, CheckCircle, AlertTriangle, BarChart3, ArrowRight, Activity, Clock } from 'lucide-react'
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Legend } from 'recharts'
+import { Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Legend } from 'recharts'
 import useStore from '../../store/useStore'
 import Navbar from '../../components/shared/Navbar'
 import Breadcrumb from '../../components/shared/Breadcrumb'
 import StatCard from '../../components/shared/StatCard'
-
-const COLORS = ['#2563eb', '#16a34a', '#d97706', '#dc2626', '#8b5cf6']
 
 export default function DashboardAdmin() {
   const navigate = useNavigate()
   const usuarios = useStore((s) => s.usuarios)
   const medicamentos = useStore((s) => s.medicamentos)
   const farmacias = useStore((s) => s.farmacias)
+  // Subscribe to reactive slices used by getStatsGenerales
+  useStore((s) => s.reservas)
+  useStore((s) => s.autorizaciones)
+  useStore((s) => s.inventario)
+  useStore((s) => s.entregas)
   const getStatsGenerales = useStore((s) => s.getStatsGenerales)
   const auditoria = useStore((s) => s.auditoria)
   const ultimoAcceso = useStore((s) => s.ultimoAcceso)

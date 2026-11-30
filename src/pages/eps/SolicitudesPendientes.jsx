@@ -10,6 +10,20 @@ import useRelativeTime from '../../hooks/useRelativeTime'
 
 const filtros = ['Todas', 'Requieren autorización especial']
 
+const AUTH_CARD_STYLES = {
+  aprobada: 'border-green-200 bg-green-50/30',
+  rechazada: 'border-red-200 bg-red-50/30',
+  cancelada: 'border-gray-200 bg-gray-50/50',
+  pendiente: 'border-gray-100',
+}
+
+const AUTH_BADGE_MAP = {
+  aprobada: { text: 'Aprobada', variant: 'success' },
+  rechazada: { text: 'Rechazada', variant: 'danger' },
+  cancelada: { text: 'Cancelada', variant: 'neutral' },
+  pendiente: { text: 'Pendiente', variant: 'warning' },
+}
+
 export default function SolicitudesPendientes() {
   const usuarioActual = useStore((s) => s.usuarioActual)
   const autorizacionesState = useStore((s) => s.autorizaciones); const usuarios = useStore((s) => s.usuarios); const medicamentos = useStore((s) => s.medicamentos)
@@ -71,8 +85,8 @@ export default function SolicitudesPendientes() {
   }
 
   const confirmRechazar = () => {
-    if (rechazoModal && motivoRechazo.length >= 10) {
-      const texto = `${razonRechazo ? razonRechazo + ': ' : ''}${motivoRechazo}`
+    if (rechazoModal && motivoRechazo.trim().length >= 10) {
+      const texto = `${razonRechazo ? razonRechazo + ': ' : ''}${motivoRechazo.trim()}`
       rechazarAutorizacion(rechazoModal.id, texto)
       setRechazoModal(null)
     }
@@ -109,15 +123,13 @@ export default function SolicitudesPendientes() {
         <div className="space-y-3">
           {auths.length === 0 ? (
             <EmptyState icon={CheckCircle} title="No hay solicitudes" description="No se encontraron autorizaciones con estos filtros" />
-          ) : auths.map((a) => (
-            <div key={a.id} className={`bg-white rounded-xl border shadow-sm p-5 ${
-              a.estado === 'aprobada' ? 'border-green-200 bg-green-50/30' :
-              a.estado === 'rechazada' ? 'border-red-200 bg-red-50/30' :
-              'border-gray-100'
-            }`}>
+          ) : auths.map((a) => {
+            const authBadge = AUTH_BADGE_MAP[a.estado] || AUTH_BADGE_MAP.pendiente
+            return (
+            <div key={a.id} className={`bg-white rounded-xl border shadow-sm p-5 ${AUTH_CARD_STYLES[a.estado] || 'border-gray-100'}`}>
               <div className="flex items-start justify-between mb-3">
                 <div className="flex items-center gap-2">
-                  <Badge text={a.estado === 'aprobada' ? 'Aprobada' : a.estado === 'rechazada' ? 'Rechazada' : 'Pendiente'} variant={a.estado === 'aprobada' ? 'success' : a.estado === 'rechazada' ? 'danger' : 'warning'} />
+                  <Badge text={authBadge.text} variant={authBadge.variant} />
                   <span className="text-xs text-gray-400">{formatRelativeTime(a.fechaSolicitud)}</span>
                 </div>
                 <span className="text-xs text-gray-400">{a.id}</span>
@@ -158,7 +170,8 @@ export default function SolicitudesPendientes() {
                 <p className="text-xs text-gray-400 mt-2">Respondida: {new Date(a.fechaRespuesta).toLocaleString('es-CO')}</p>
               )}
             </div>
-          ))}
+            )
+          })}
         </div>
       </div>
 

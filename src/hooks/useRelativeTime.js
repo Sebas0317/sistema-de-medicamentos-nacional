@@ -1,7 +1,17 @@
+function parseDateSafe(input) {
+  if (!input) return null
+  const normalized =
+    typeof input === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(input)
+      ? `${input}T12:00:00`
+      : input
+  const date = new Date(normalized)
+  return Number.isNaN(date.getTime()) ? null : date
+}
+
 export default function useRelativeTime() {
   function formatRelativeTime(isoString) {
-    if (!isoString) return ''
-    const date = new Date(isoString)
+    const date = parseDateSafe(isoString)
+    if (!date) return ''
     const now = new Date()
     const diffMs = now - date
     const diffMin = Math.floor(diffMs / (1000 * 60))
@@ -21,8 +31,8 @@ export default function useRelativeTime() {
   }
 
   function formatDate(isoString) {
-    if (!isoString) return ''
-    const date = new Date(isoString)
+    const date = parseDateSafe(isoString)
+    if (!date) return ''
     const day = String(date.getDate()).padStart(2, '0')
     const month = String(date.getMonth() + 1).padStart(2, '0')
     const year = date.getFullYear()
@@ -30,8 +40,8 @@ export default function useRelativeTime() {
   }
 
   function formatDateTime(isoString) {
-    if (!isoString) return ''
-    const date = new Date(isoString)
+    const date = parseDateSafe(isoString)
+    if (!date) return ''
     const day = String(date.getDate()).padStart(2, '0')
     const month = String(date.getMonth() + 1).padStart(2, '0')
     const year = date.getFullYear()

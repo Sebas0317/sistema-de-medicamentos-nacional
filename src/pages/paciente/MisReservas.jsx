@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { XCircle, Eye, AlertTriangle, X, Calendar } from 'lucide-react'
+import { XCircle, Eye, AlertTriangle, Calendar } from 'lucide-react'
 import useStore from '../../store/useStore'
 import Navbar from '../../components/shared/Navbar'
 import Breadcrumb from '../../components/shared/Breadcrumb'
@@ -20,6 +20,13 @@ const estadoLabel = {
   confirmada: 'Confirmada',
   cancelada: 'Cancelada',
   entregada: 'Entregada'
+}
+
+const AUTH_STATUS_BADGE = {
+  aprobada: { text: 'Aprobada', variant: 'success' },
+  rechazada: { text: 'Rechazada', variant: 'danger' },
+  cancelada: { text: 'Cancelada', variant: 'neutral' },
+  pendiente: { text: 'Pendiente', variant: 'warning' },
 }
 
 const tabs = ['Todas', 'Pendientes', 'Confirmadas', 'Entregadas', 'Canceladas']
@@ -61,7 +68,6 @@ export default function MisReservas() {
     })
 
   if (activeTab !== 'Todas') {
-    const estadoKey = activeTab.toLowerCase().replace('das', 'da').replace('das', 'da').replace('das', 'da').replace('das', 'da')
     const estadoMap = { pendientes: 'pendiente', confirmadas: 'confirmada', entregadas: 'entregada', canceladas: 'cancelada' }
     const estadoFiltro = estadoMap[activeTab.toLowerCase()]
     if (estadoFiltro) reservas = reservas.filter((r) => r.estado === estadoFiltro)
@@ -109,7 +115,7 @@ export default function MisReservas() {
               <tbody className="divide-y divide-gray-100">
                 {reservas.map((r, i) => {
                   const authBadge = r.autorizacion
-                    ? { text: r.autorizacion.estado === 'aprobada' ? 'Aprobada' : r.autorizacion.estado === 'rechazada' ? 'Rechazada' : 'Pendiente', variant: r.autorizacion.estado === 'aprobada' ? 'success' : r.autorizacion.estado === 'rechazada' ? 'danger' : 'warning' }
+                    ? AUTH_STATUS_BADGE[r.autorizacion.estado] || AUTH_STATUS_BADGE.pendiente
                     : null
                   return (
                     <tr key={r.id} className="hover:bg-gray-50">
@@ -149,20 +155,22 @@ export default function MisReservas() {
               <div><span className="text-gray-500">Fecha:</span><p className="font-medium text-gray-900">{detailReserva.fechaReclamacion}</p></div>
               <div><span className="text-gray-500">Hora:</span><p className="font-medium text-gray-900">{detailReserva.horaReclamacion}</p></div>
               <div><span className="text-gray-500">Estado:</span><Badge text={estadoLabel[detailReserva.estado]} variant={estadoBadge[detailReserva.estado]} /></div>
-              <div><span className="text-gray-500">Requiere auth.:</span><p className="font-medium text-gray-900">{detailReserva.requiereAutorizacion ? 'Sí' : 'No'}</p></div>
+              <div><span className="text-gray-500">Requiere auth.:</span><p className="font-medium text-gray-900">{(detailReserva.requiereAutorizacion ?? Boolean(detailReserva.autorizacionId)) ? 'Sí' : 'No'}</p></div>
             </div>
             {detailReserva.notas && <div><span className="text-gray-500">Notas:</span><p className="text-gray-700 mt-1">{detailReserva.notas}</p></div>}
             {detailReserva.autorizacion && (
               <div className="p-3 bg-gray-50 rounded-lg">
                 <p className="font-medium mb-1">Autorización:</p>
                 <div className="grid grid-cols-2 gap-2 text-xs">
-                  <span className="text-gray-500">Estado: <Badge text={detailReserva.autorizacion.estado} variant={detailReserva.autorizacion.estado === 'aprobada' ? 'success' : detailReserva.autorizacion.estado === 'rechazada' ? 'danger' : 'warning'} /></span>
+                  <span className="text-gray-500">Estado: <Badge text={(AUTH_STATUS_BADGE[detailReserva.autorizacion.estado] || AUTH_STATUS_BADGE.pendiente).text} variant={(AUTH_STATUS_BADGE[detailReserva.autorizacion.estado] || AUTH_STATUS_BADGE.pendiente).variant} /></span>
                   <span className="text-gray-500">Cobertura: {detailReserva.autorizacion.cobertura}</span>
                   {detailReserva.autorizacion.motivoRechazo && <span className="text-gray-500 col-span-2">Motivo rechazo: {detailReserva.autorizacion.motivoRechazo}</span>}
                 </div>
               </div>
             )}
-            <p className="text-xs text-gray-400 mt-2">Creada: {new Date(detailReserva.fechaCreacion).toLocaleString('es-CO')}</p>
+            <p className="text-xs text-gray-400 mt-2">
+              Creada: {(detailReserva.fechaCreacion || detailReserva.createdAt) ? new Date(detailReserva.fechaCreacion || detailReserva.createdAt).toLocaleString('es-CO') : '-'}
+            </p>
           </div>
         )}
       </Modal>

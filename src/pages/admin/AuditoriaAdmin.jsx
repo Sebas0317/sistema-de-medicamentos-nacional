@@ -4,8 +4,36 @@ import useStore from '../../store/useStore'
 import Navbar from '../../components/shared/Navbar'
 import Breadcrumb from '../../components/shared/Breadcrumb'
 
-const ACCIONES = ['INICIO_SESION', 'CREAR_RESERVA', 'CANCELAR_RESERVA', 'APROBAR_AUTORIZACION', 'RECHAZAR_AUTORIZACION', 'CONFIRMAR_ENTREGA', 'REGISTRAR_SUMINISTRO']
+const ACCIONES = [
+  'INICIO_SESION',
+  'INICIO_SESION_OTP',
+  'ACTUALIZAR_PERFIL',
+  'CAMBIAR_CONTRASENA',
+  'CREAR_RESERVA',
+  'REPROGRAMAR_RESERVA',
+  'CANCELAR_RESERVA',
+  'SOLICITAR_AUTORIZACION_FORMULA',
+  'APROBAR_AUTORIZACION',
+  'RECHAZAR_AUTORIZACION',
+  'CONFIRMAR_ENTREGA',
+  'REGISTRAR_FALLO_ENTREGA',
+  'REGISTRAR_SUMINISTRO',
+]
 const ROLES = ['paciente', 'eps', 'farmacia', 'proveedor', 'admin']
+
+const ROLE_BADGE_STYLES = {
+  admin: 'bg-purple-100 text-purple-700',
+  paciente: 'bg-blue-100 text-blue-700',
+  eps: 'bg-green-100 text-green-700',
+  farmacia: 'bg-amber-100 text-amber-700',
+  proveedor: 'bg-red-100 text-red-700',
+}
+
+function csvCell(val) {
+  const str = String(val ?? '')
+  const safe = /^[=+\-@\t\r]/.test(str) ? `'${str}` : str
+  return `"${safe.replace(/"/g, '""')}"`
+}
 
 export default function AuditoriaAdmin() {
   const auditoria = useStore((s) => s.auditoria)
@@ -16,7 +44,14 @@ export default function AuditoriaAdmin() {
   let eventosFiltrados = [...auditoria]
   if (filtroAccion) eventosFiltrados = eventosFiltrados.filter((e) => e.accion === filtroAccion)
   if (filtroRol) eventosFiltrados = eventosFiltrados.filter((e) => e.usuarioRol === filtroRol)
-  if (busqueda) eventosFiltrados = eventosFiltrados.filter((e) => e.detalle.toLowerCase().includes(busqueda.toLowerCase()) || e.usuarioNombre.toLowerCase().includes(busqueda.toLowerCase()))
+  if (busqueda) {
+    const q = busqueda.toLowerCase()
+    eventosFiltrados = eventosFiltrados.filter(
+      (e) =>
+        (e.detalle || '').toLowerCase().includes(q) ||
+        (e.usuarioNombre || '').toLowerCase().includes(q)
+    )
+  }
 
   const limpiarFiltros = () => { setFiltroAccion(''); setFiltroRol(''); setBusqueda('') }
   const hayFiltros = filtroAccion || filtroRol || busqueda
@@ -26,12 +61,12 @@ export default function AuditoriaAdmin() {
     const rows = eventosFiltrados.map(e => [
       e.id,
       e.accion,
-      `"${(e.detalle || '').replace(/"/g, '""')}"`,
-      e.usuarioNombre,
-      e.usuarioRol,
-      e.fecha
-    ])
-    const csv = [headers.join(','), ...rows.map(r => r.join(','))].join('\n')
+      e.detalle || '',
+      e.usuarioNombre || '',
+      e.usuarioRol || '',
+      e.fecha || ''
+    ].map(csvCell))
+    const csv = [headers.map(csvCell).join(','), ...rows.map(r => r.join(','))].join('\n')
     const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
@@ -112,13 +147,7 @@ export default function AuditoriaAdmin() {
                       <td className="px-4 py-3 text-sm text-gray-600 whitespace-nowrap">{new Date(evt.fecha).toLocaleString('es-CO')}</td>
                       <td className="px-4 py-3 text-sm font-medium text-gray-900">{evt.usuarioNombre}</td>
                       <td className="px-4 py-3">
-                        <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${
-                          evt.usuarioRol === 'admin' ? 'bg-purple-100 text-purple-700' :
-                          evt.usuarioRol === 'paciente' ? 'bg-blue-100 text-blue-700' :
-                          evt.usuarioRol === 'eps' ? 'bg-green-100 text-green-700' :
-                          evt.usuarioRol === 'farmacia' ? 'bg-amber-100 text-amber-700' :
-                          'bg-red-100 text-red-700'
-                        }`}>{evt.usuarioRol}</span>
+                        <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${ROLE_BADGE_STYLES[evt.usuarioRol] || 'bg-gray-100 text-gray-700'}`}>{evt.usuarioRol}</span>
                       </td>
                       <td className="px-4 py-3">
                         <span className="text-xs font-mono bg-gray-100 text-gray-600 px-2 py-0.5 rounded">{evt.accion}</span>

@@ -13,6 +13,38 @@ import mockCentrosSalud from '../data/mockCentrosSalud'
 import mockCitasMedicas from '../data/mockCitasMedicas'
 import mockFormulasMedicas from '../data/mockFormulasMedicas'
 
+let idCounter = 0
+function generateId(prefix) {
+  idCounter += 1
+  return `${prefix}${Date.now()}-${idCounter}`
+}
+
+function sanitizeUser(user) {
+  if (!user) return null
+  const { password: _password, ...safeUser } = user
+  return safeUser
+}
+
+function getLocalDateString(date = new Date()) {
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
+function maskEmail(email = '') {
+  const [local, domain] = email.split('@')
+  if (!local || !domain) return '***'
+  const visible = local.slice(0, Math.min(3, local.length))
+  return `${visible}****@${domain}`
+}
+
+function maskPhone(phone = '') {
+  const digits = phone.replace(/\D/g, '')
+  if (digits.length < 4) return '*** ****'
+  return `*** *** ${digits.slice(-4)}`
+}
+
 const useStore = create(persist((set, get) => ({
   // === ESTADO INICIAL ===
   usuarioActual: null,
@@ -29,7 +61,7 @@ const useStore = create(persist((set, get) => ({
   formulasMedicas: [...mockFormulasMedicas],
   usuarios: [...mockUsuarios],
   notificaciones: [],
-    auditoria: [],
+  auditoria: [],
   movimientosInventario: [],
   darkMode: false,
   mensajesChat: [],
@@ -42,7 +74,7 @@ const useStore = create(persist((set, get) => ({
     const state = get()
     const usuario = state.usuarios.find(u => u.id === usuarioId)
     const evento = {
-      id: 'evt' + Date.now(),
+      id: generateId('evt'),
       accion,
       detalle,
       usuarioId,
@@ -54,7 +86,7 @@ const useStore = create(persist((set, get) => ({
   },
 
   // === ACCIONES DE AUTENTICACIÓN ===
-  login: (emailOrDoc, password) => {
+  login: (emailOrDoc, password, expectedRole = null) => {
     const { usuarios } = get()
     const usuario = usuarios.find(
       u =>
@@ -62,12 +94,16 @@ const useStore = create(persist((set, get) => ({
         u.password === password &&
         u.activo === true
     )
-    if (usuario) {
-      set({ usuarioActual: usuario, ultimoAcceso: new Date().toISOString() })
-      get().registrarEvento('INICIO_SESION', `Usuario ${usuario.nombre} (${usuario.rol}) inició sesión`, usuario.id)
-      return { ok: true, usuario }
+    if (!usuario) {
+      return { ok: false, error: 'Credenciales inválidas' }
     }
-    return { ok: false, error: 'Credenciales inválidas' }
+    if (expectedRole && usuario.rol !== expectedRole) {
+      return { ok: false, error: `No tienes permisos para ingresar al portal de ${expectedRole}` }
+    }
+    const safeUsuario = sanitizeUser(usuario)
+    set({ usuarioActual: safeUsuario, ultimoAcceso: new Date().toISOString() })
+    get().registrarEvento('INICIO_SESION', `Usuario ${usuario.nombre} (${usuario.rol}) inició sesión`, usuario.id)
+    return { ok: true, usuario: safeUsuario }
   },
 
   logout: () => {
@@ -85,7 +121,7 @@ const useStore = create(persist((set, get) => ({
   devSetUser: (userId) => {
     const state = get()
     const usuario = state.usuarios.find(u => u.id === userId)
-    if (usuario) set({ usuarioActual: usuario })
+    if (usuario) set({ usuarioActual: sanitizeUser(usuario) })
   },
 
   actualizarPerfil: (datos) => {
@@ -93,12 +129,13 @@ const useStore = create(persist((set, get) => ({
     const usuario = state.usuarioActual
     if (!usuario) return
 
-    const usuarioActualizado = { ...usuario, ...datos }
+    const { password: _ignored, rol: _ignoredRol, id: _ignoredId, ...datosPermitidos } = datos || {}
+    const usuarioActualizado = { ...usuario, ...datosPermitidos }
 
     set({
-      usuarioActual: usuarioActualizado,
+      usuarioActual: sanitizeUser(usuarioActualizado),
       usuarios: state.usuarios.map(u =>
-        u.id === usuario.id ? usuarioActualizado : u
+        u.id === usuario.id ? { ...u, ...datosPermitidos } : u
       )
     })
 
@@ -120,7 +157,7 @@ const useStore = create(persist((set, get) => ({
   agregarNotificacion: (mensaje, tipo = 'info') => {
     const { notificaciones } = get()
     const notif = {
-      id: 'notif' + Date.now(),
+      id: generateId('notif'),
       mensaje,
       tipo,
       timestamp: new Date().toISOString(),
@@ -138,6 +175,13 @@ const useStore = create(persist((set, get) => ({
     })
   },
 
+  marcarTodasNotificacionesLeidas: () => {
+    const { notificaciones } = get()
+    set({
+      notificaciones: notificaciones.map(n => ({ ...n, leida: true }))
+    })
+  },
+
   limpiarNotificaciones: () => {
     set({ notificaciones: [] })
   },
@@ -151,12 +195,12 @@ const useStore = create(persist((set, get) => ({
     const inventarioItem = state.inventario.find(
       i => i.farmaciaId === farmaciaId && i.medicamentoId === medicamentoId
     )
-    if (!inventarioItem || inventarioItem.stock === 0) {
+    if (!inventarioItem || inventarioItem.stock <= 0) {
       return { ok: false, error: 'Sin stock disponible en esta farmacia' }
     }
 
     const medicamento = state.medicamentos.find(m => m.id === medicamentoId)
-    const reservaId = 'res' + Date.now()
+    const reservaId = generateId('res')
     let autorizacionId = null
     let estadoReserva = 'pendiente'
     let nuevasAutorizaciones = [...state.autorizaciones]
@@ -165,7 +209,7 @@ const useStore = create(persist((set, get) => ({
     // Si requiere autorización, crear automáticamente
     if (medicamento && medicamento.requiereAutorizacion) {
       const paciente = state.usuarios.find(u => u.id === pacienteId)
-      const authId = 'auth' + Date.now()
+      const authId = generateId('auth')
       autorizacionId = authId
       const nuevaAuth = {
         id: authId,
@@ -184,7 +228,7 @@ const useStore = create(persist((set, get) => ({
     } else {
       // Si no requiere autorización, confirmar inmediatamente
       estadoReserva = 'confirmada'
-      const entregaId = 'ent' + Date.now()
+      const entregaId = generateId('ent')
       const nuevaEntrega = {
         id: entregaId,
         reservaId,
@@ -223,11 +267,10 @@ const useStore = create(persist((set, get) => ({
       entregas: nuevasEntregas
     })
 
-    get().agregarNotificacion(
-      `Reserva creada para ${medicamento ? medicamento.nombre : 'medicamento'}`,
-      'success'
-    )
-    get().registrarEvento('CREAR_RESERVA', `Reserva creada para ${medicamento ? medicamento.nombre : ''} en ${state.farmacias.find(f => f.id === farmaciaId)?.nombre || ''}`, pacienteId)
+    const medNombre = medicamento ? medicamento.nombre : 'medicamento'
+    const farmNombre = state.farmacias.find(f => f.id === farmaciaId)?.nombre || ''
+    get().agregarNotificacion(`Reserva creada para ${medNombre}`, 'success')
+    get().registrarEvento('CREAR_RESERVA', `Reserva creada para ${medNombre} en ${farmNombre}`, pacienteId)
 
     return { ok: true, reserva: nuevaReserva }
   },
@@ -235,7 +278,7 @@ const useStore = create(persist((set, get) => ({
   cancelarReserva: (reservaId) => {
     const state = get()
     const reserva = state.reservas.find(r => r.id === reservaId)
-    if (!reserva) return
+    if (!reserva || reserva.estado === 'cancelada' || reserva.estado === 'entregada') return
 
     let nuevasAutorizaciones = [...state.autorizaciones]
     let nuevasEntregas = [...state.entregas]
@@ -261,21 +304,21 @@ const useStore = create(persist((set, get) => ({
       autorizaciones: nuevasAutorizaciones,
       entregas: nuevasEntregas,
       notificaciones: [{
-        id: Date.now(),
+        id: generateId('notif'),
         mensaje: `Reserva #${reservaId.slice(0, 6)} cancelada`,
         tipo: 'warning',
         leida: false,
-        fecha: new Date().toISOString()
-      }, ...state.notificaciones],
+        timestamp: new Date().toISOString()
+      }, ...state.notificaciones].slice(0, 20),
       auditoria: [{
-        id: 'evt' + Date.now(),
+        id: generateId('evt'),
         accion: 'CANCELAR_RESERVA',
         detalle: `Reserva ${reservaId} cancelada por el usuario`,
         usuarioId: reserva.pacienteId,
         usuarioNombre: state.usuarios.find(u => u.id === reserva.pacienteId)?.nombre || '',
         usuarioRol: 'paciente',
         fecha: new Date().toISOString()
-      }, ...state.auditoria]
+      }, ...state.auditoria].slice(0, 500)
     })
   },
 
@@ -283,7 +326,7 @@ const useStore = create(persist((set, get) => ({
   aprobarAutorizacion: (autorizacionId) => {
     const state = get()
     const auth = state.autorizaciones.find(a => a.id === autorizacionId)
-    if (!auth) return
+    if (!auth || auth.estado !== 'pendiente') return
 
     let nuevasFormulas = [...state.formulasMedicas]
     const nuevasEntregas = [...state.entregas]
@@ -297,13 +340,13 @@ const useStore = create(persist((set, get) => ({
         nuevaFecha.setDate(nuevaFecha.getDate() + 90)
         nuevasFormulas = nuevasFormulas.map(f =>
           f.id === auth.formulaId
-            ? { ...f, estado: 'activa', fechaVencimiento: nuevaFecha.toISOString().split('T')[0] }
+            ? { ...f, estado: 'activa', fechaVencimiento: getLocalDateString(nuevaFecha) }
             : f
         )
       }
     } else {
       // Flujo normal de autorización de reserva
-      const entregaId = 'ent' + Date.now()
+      const entregaId = generateId('ent')
       const nuevaEntrega = {
         id: entregaId,
         reservaId: auth.reservaId,
@@ -342,28 +385,28 @@ const useStore = create(persist((set, get) => ({
       entregas: nuevasEntregas,
       formulasMedicas: nuevasFormulas,
       notificaciones: [{
-        id: 'notif' + Date.now(),
+        id: generateId('notif'),
         mensaje: `Autorización ${autorizacionId.slice(0, 6)} aprobada exitosamente`,
         tipo: 'success',
         timestamp: new Date().toISOString(),
         leida: false
-      }, ...state.notificaciones],
+      }, ...state.notificaciones].slice(0, 20),
       auditoria: [{
-        id: 'evt' + Date.now(),
+        id: generateId('evt'),
         accion: 'APROBAR_AUTORIZACION',
         detalle: `Autorización ${autorizacionId} aprobada para ${auth.pacienteId}`,
         usuarioId: state.usuarioActual?.id || '',
         usuarioNombre: state.usuarioActual?.nombre || '',
         usuarioRol: state.usuarioActual?.rol || 'eps',
         fecha: new Date().toISOString()
-      }, ...state.auditoria]
+      }, ...state.auditoria].slice(0, 500)
     })
   },
 
   rechazarAutorizacion: (autorizacionId, motivo) => {
     const state = get()
     const auth = state.autorizaciones.find(a => a.id === autorizacionId)
-    if (!auth) return
+    if (!auth || auth.estado !== 'pendiente') return
 
     let nuevasFormulas = [...state.formulasMedicas]
     let nuevasReservas = [...state.reservas]
@@ -389,21 +432,21 @@ const useStore = create(persist((set, get) => ({
       formulasMedicas: nuevasFormulas,
       reservas: nuevasReservas,
       notificaciones: [{
-        id: 'notif' + Date.now(),
+        id: generateId('notif'),
         mensaje: `Autorización ${autorizacionId.slice(0, 6)} rechazada`,
         tipo: 'error',
         timestamp: new Date().toISOString(),
         leida: false
-      }, ...state.notificaciones],
+      }, ...state.notificaciones].slice(0, 20),
       auditoria: [{
-        id: 'evt' + Date.now(),
+        id: generateId('evt'),
         accion: 'RECHAZAR_AUTORIZACION',
         detalle: `Autorización ${autorizacionId} rechazada: ${motivo}`,
         usuarioId: state.usuarioActual?.id || '',
         usuarioNombre: state.usuarioActual?.nombre || '',
         usuarioRol: state.usuarioActual?.rol || 'eps',
         fecha: new Date().toISOString()
-      }, ...state.auditoria]
+      }, ...state.auditoria].slice(0, 500)
     })
   },
 
@@ -418,6 +461,10 @@ const useStore = create(persist((set, get) => ({
 
   // === ACCIONES DE INVENTARIO ===
   actualizarStock: (farmaciaId, medicamentoId, cantidad, operacion) => {
+    const numericQty = Number(cantidad)
+    if (Number.isNaN(numericQty)) return
+    if ((operacion === 'sumar' || operacion === 'restar') && numericQty < 0) return
+
     const state = get()
     let nuevoInventario = [...state.inventario]
     let movimiento = null
@@ -425,16 +472,16 @@ const useStore = create(persist((set, get) => ({
     nuevoInventario = nuevoInventario.map(item => {
       if (item.farmaciaId === farmaciaId && item.medicamentoId === medicamentoId) {
         let nuevoStock = item.stock
-        if (operacion === 'sumar') nuevoStock += cantidad
-        else if (operacion === 'restar') nuevoStock = Math.max(0, item.stock - cantidad)
-        else if (operacion === 'setear') nuevoStock = cantidad
+        if (operacion === 'sumar') nuevoStock += numericQty
+        else if (operacion === 'restar') nuevoStock = Math.max(0, item.stock - numericQty)
+        else if (operacion === 'setear') nuevoStock = Math.max(0, numericQty)
 
         const diferencia = nuevoStock - item.stock
         movimiento = {
-          id: 'mov' + Date.now(),
+          id: generateId('mov'),
           farmaciaId,
           medicamentoId,
-          tipo: diferencia > 0 ? 'entrada' : 'salida',
+          tipo: diferencia >= 0 ? 'entrada' : 'salida',
           cantidad: Math.abs(diferencia),
           stockAnterior: item.stock,
           stockNuevo: nuevoStock,
@@ -454,9 +501,11 @@ const useStore = create(persist((set, get) => ({
     if (updated && updated.stock <= updated.stockMinimo) {
       const medicamento = state.medicamentos.find(m => m.id === medicamentoId)
       const farmacia = state.farmacias.find(f => f.id === farmaciaId)
+      const medNombre = medicamento ? medicamento.nombre : ''
+      const farmNombre = farmacia ? farmacia.nombre : ''
       notif = {
-        id: 'notif' + Date.now(),
-        mensaje: `Stock crítico: ${medicamento ? medicamento.nombre : ''} en ${farmacia ? farmacia.nombre : ''} (${updated.stock} unidades)`,
+        id: generateId('notif'),
+        mensaje: `Stock crítico: ${medNombre} en ${farmNombre} (${updated.stock} unidades)`,
         tipo: 'warning',
         timestamp: new Date().toISOString(),
         leida: false
@@ -478,7 +527,7 @@ const useStore = create(persist((set, get) => ({
   confirmarEntrega: (entregaId, firmaDigital) => {
     const state = get()
     const entrega = state.entregas.find(e => e.id === entregaId)
-    if (!entrega) return null
+    if (!entrega || entrega.estado === 'entregada') return null
 
     const nuevasEntregas = state.entregas.map(e =>
       e.id === entregaId
@@ -500,7 +549,7 @@ const useStore = create(persist((set, get) => ({
         if (item.farmaciaId === entrega.farmaciaId && item.medicamentoId === entrega.medicamentoId) {
           const nuevoStock = Math.max(0, item.stock - 1)
           const movimiento = {
-            id: 'mov' + Date.now(),
+            id: generateId('mov'),
             farmaciaId: entrega.farmaciaId,
             medicamentoId: entrega.medicamentoId,
             tipo: 'salida',
@@ -523,9 +572,11 @@ const useStore = create(persist((set, get) => ({
     if (updated && updated.stock <= updated.stockMinimo) {
       const medicamento = state.medicamentos.find(m => m.id === entrega.medicamentoId)
       const farmacia = state.farmacias.find(f => f.id === entrega.farmaciaId)
+      const medNombre = medicamento ? medicamento.nombre : ''
+      const farmNombre = farmacia ? farmacia.nombre : ''
       notifStock = {
-        id: 'notif' + Date.now(),
-        mensaje: `Stock crítico: ${medicamento ? medicamento.nombre : ''} en ${farmacia ? farmacia.nombre : ''} (${updated.stock} unidades)`,
+        id: generateId('notif'),
+        mensaje: `Stock crítico: ${medNombre} en ${farmNombre} (${updated.stock} unidades)`,
         tipo: 'warning',
         timestamp: new Date().toISOString(),
         leida: false
@@ -538,21 +589,21 @@ const useStore = create(persist((set, get) => ({
       inventario: nuevoInventario,
       movimientosInventario: movimientos,
       notificaciones: [{
-        id: 'notif' + Date.now(),
+        id: generateId('notif'),
         mensaje: `Entrega ${entregaId.slice(0, 6)} confirmada exitosamente`,
         tipo: 'success',
         timestamp: new Date().toISOString(),
         leida: false
       }, ...(notifStock ? [notifStock] : []), ...state.notificaciones].slice(0, 20),
       auditoria: [{
-        id: 'evt' + Date.now(),
+        id: generateId('evt'),
         accion: 'CONFIRMAR_ENTREGA',
         detalle: `Entrega ${entregaId} confirmada para ${entrega.pacienteId}`,
         usuarioId: state.usuarioActual?.id || '',
         usuarioNombre: state.usuarioActual?.nombre || '',
         usuarioRol: state.usuarioActual?.rol || 'farmacia',
         fecha: new Date().toISOString()
-      }, ...state.auditoria]
+      }, ...state.auditoria].slice(0, 500)
     })
 
     return entregaActualizada
@@ -565,7 +616,7 @@ const useStore = create(persist((set, get) => ({
         e.id === entregaId ? { ...e, estado: 'lista' } : e
       ),
       notificaciones: [{
-        id: 'notif' + Date.now(),
+        id: generateId('notif'),
         mensaje: `Entrega ${entregaId.slice(0, 6)} marcada como lista`,
         tipo: 'info',
         timestamp: new Date().toISOString(),
@@ -576,15 +627,20 @@ const useStore = create(persist((set, get) => ({
 
   // === ACCIONES DE SUMINISTROS ===
   registrarSuministro: (datos) => {
+    const cantidad = Number(datos?.cantidad)
+    if (!datos?.farmaciaId || !datos?.medicamentoId || Number.isNaN(cantidad) || cantidad < 1) {
+      return { ok: false, error: 'Datos de suministro inválidos' }
+    }
+
     const state = get()
-    const sumId = 'sum' + Date.now()
+    const sumId = generateId('sum')
 
     const nuevoSuministro = {
       id: sumId,
       proveedorId: datos.proveedorId,
       farmaciaId: datos.farmaciaId,
       medicamentoId: datos.medicamentoId,
-      cantidad: datos.cantidad,
+      cantidad,
       numeroLote: datos.numeroLote,
       fechaVencimiento: datos.fechaVencimiento,
       fechaRegistro: new Date().toISOString(),
@@ -596,13 +652,13 @@ const useStore = create(persist((set, get) => ({
     set({ suministros: [...state.suministros, nuevoSuministro] })
 
     // Sumar al stock
-    get().actualizarStock(datos.farmaciaId, datos.medicamentoId, datos.cantidad, 'sumar')
+    get().actualizarStock(datos.farmaciaId, datos.medicamentoId, cantidad, 'sumar')
 
     get().agregarNotificacion(
-      `Suministro registrado: ${datos.cantidad} unidades del lote ${datos.numeroLote}`,
+      `Suministro registrado: ${cantidad} unidades del lote ${datos.numeroLote}`,
       'success'
     )
-    get().registrarEvento('REGISTRAR_SUMINISTRO', `Suministro: ${datos.cantidad} unidades de lote ${datos.numeroLote} a farmacia ${datos.farmaciaId}`, datos.proveedorId)
+    get().registrarEvento('REGISTRAR_SUMINISTRO', `Suministro: ${cantidad} unidades de lote ${datos.numeroLote} a farmacia ${datos.farmaciaId}`, datos.proveedorId)
 
     return { ok: true, suministro: nuevoSuministro }
   },
@@ -776,7 +832,7 @@ const useStore = create(persist((set, get) => ({
     const citas = state.getCitasMedicasPorPaciente(pacienteId)
     const formulas = state.getFormulasPorPaciente(pacienteId)
     const reservas = state.getReservasPorPaciente(pacienteId)
-    const paciente = state.usuarios.find(u => u.id === pacienteId)
+    const paciente = sanitizeUser(state.usuarios.find(u => u.id === pacienteId))
     return { paciente, citas, formulas, reservas }
   },
 
@@ -787,7 +843,7 @@ const useStore = create(persist((set, get) => ({
     if (formula.estado !== 'vencida') return { ok: false, error: 'Solo se puede solicitar autorización para fórmulas vencidas' }
 
     const paciente = state.usuarios.find(u => u.id === formula.pacienteId)
-    const authId = 'auth' + Date.now()
+    const authId = generateId('auth')
 
     const nuevasAutorizaciones = [...state.autorizaciones, {
       id: authId,
@@ -831,17 +887,21 @@ const useStore = create(persist((set, get) => ({
     const usuario = state.usuarios.find(u => u.id === usuarioId)
     if (!usuario) return { success: false, error: 'Usuario no encontrado' }
     if (usuario.password !== contrasenaActual) return { success: false, error: 'Contraseña actual incorrecta' }
+    if (!nuevaContrasena || nuevaContrasena.length < 6) {
+      return { success: false, error: 'La nueva contraseña debe tener al menos 6 caracteres' }
+    }
     const usuarios = state.usuarios.map(u =>
       u.id === usuarioId ? { ...u, password: nuevaContrasena } : u
     )
     set({ usuarios })
+    get().registrarEvento('CAMBIAR_CONTRASENA', `Usuario ${usuario.nombre} actualizó su contraseña`, usuario.id)
     return { success: true }
   },
 
   enviarMensajeChat: (mensaje) => {
     const state = get()
     const msg = {
-      id: 'msg' + Date.now(),
+      id: generateId('msg'),
       ...mensaje,
       fecha: new Date().toISOString()
     }
@@ -852,7 +912,7 @@ const useStore = create(persist((set, get) => ({
       destinatarios = state.usuarios.filter(u => u.rol === 'proveedor')
     }
     const nuevasNotifs = destinatarios.map(u => ({
-      id: 'notif' + Date.now() + u.id,
+      id: generateId('notif'),
       mensaje: 'Nuevo mensaje de ' + msg.remitenteNombre,
       tipo: 'info',
       timestamp: new Date().toISOString(),
@@ -872,20 +932,6 @@ const useStore = create(persist((set, get) => ({
     }).sort((a, b) => new Date(a.fecha) - new Date(b.fecha))
   },
 
-  marcarNotificacionLeida: (notifId) => {
-    const state = get()
-    const notificaciones = state.notificaciones.map(n =>
-      n.id === notifId ? { ...n, leida: true } : n
-    )
-    set({ notificaciones })
-  },
-
-  marcarTodasNotificacionesLeidas: () => {
-    const state = get()
-    const notificaciones = state.notificaciones.map(n => ({ ...n, leida: true }))
-    set({ notificaciones })
-  },
-
   // === AUTENTICACIÓN OTP ===
   codigosOTP: {},
 
@@ -895,7 +941,15 @@ const useStore = create(persist((set, get) => ({
     if (!usuario) return { ok: false, error: 'Paciente no encontrado' }
     const otp = '1234'
     set({ codigosOTP: { ...state.codigosOTP, [documento]: { codigo: otp, expira: Date.now() + 300000 } } })
-    return { ok: true, mensaje: `Código enviado a ${usuario.email} y al teléfono ${usuario.telefono || 'registrado'}` }
+    return {
+      ok: true,
+      mensaje: `Código enviado a ${maskEmail(usuario.email)} y al teléfono ${maskPhone(usuario.telefono)}`,
+      contactoEnmascarado: {
+        correo: maskEmail(usuario.email),
+        sms: maskPhone(usuario.telefono),
+        whatsapp: maskPhone(usuario.telefono),
+      }
+    }
   },
 
   loginConOTP: (documento, codigo) => {
@@ -906,13 +960,20 @@ const useStore = create(persist((set, get) => ({
     if (otpData.codigo !== codigo) return { ok: false, error: 'Código incorrecto' }
     const usuario = state.usuarios.find(u => u.documento === documento && u.rol === 'paciente' && u.activo)
     if (!usuario) return { ok: false, error: 'Paciente no encontrado' }
-    set({ usuarioActual: usuario, ultimoAcceso: new Date().toISOString() })
+    const { [documento]: _consumed, ...remainingOTPs } = state.codigosOTP
+    const safeUsuario = sanitizeUser(usuario)
+    set({
+      usuarioActual: safeUsuario,
+      ultimoAcceso: new Date().toISOString(),
+      codigosOTP: remainingOTPs
+    })
     get().registrarEvento('INICIO_SESION_OTP', `Usuario ${usuario.nombre} (${usuario.rol}) inició sesión con código`, usuario.id)
-    return { ok: true, usuario }
+    return { ok: true, usuario: safeUsuario }
   },
 
   // === REPROGRAMAR RESERVA ===
   reprogramarReserva: (reservaId, nuevaFecha, nuevaHora) => {
+    if (!nuevaFecha || !nuevaHora) return { ok: false, error: 'Fecha y hora son requeridas' }
     const state = get()
     const reserva = state.reservas.find(r => r.id === reservaId)
     if (!reserva) return { ok: false, error: 'Reserva no encontrada' }
@@ -928,12 +989,13 @@ const useStore = create(persist((set, get) => ({
   },
 
   // === VERIFICAR VENCIMIENTO DE RESERVAS ===
-  verificarVencimientoReservas: () => {
+  verificarVencimientoReservas: (pacienteId = null) => {
     const state = get()
-    const hoy = new Date().toISOString().split('T')[0]
+    const hoy = getLocalDateString()
     let vencidas = 0
     const nuevasReservas = state.reservas.map(r => {
-      if ((r.estado === 'pendiente' || r.estado === 'confirmada') && r.fechaReclamacion < hoy) {
+      const aplicaPaciente = !pacienteId || r.pacienteId === pacienteId
+      if (aplicaPaciente && (r.estado === 'pendiente' || r.estado === 'confirmada') && r.fechaReclamacion && r.fechaReclamacion < hoy) {
         vencidas++
         return { ...r, estado: 'cancelada' }
       }
@@ -953,7 +1015,7 @@ const useStore = create(persist((set, get) => ({
     if (!entrega) return
     set({
       entregas: state.entregas.map(e =>
-        e.id === entregaId ? { ...e, estado: 'fallida' } : e
+        e.id === entregaId ? { ...e, estado: 'fallida', motivoFallo: motivo } : e
       ),
       reservas: state.reservas.map(r =>
         r.id === entrega.reservaId ? { ...r, estado: 'pendiente' } : r
@@ -969,7 +1031,7 @@ const useStore = create(persist((set, get) => ({
   programarNotificacion: (datos) => {
     const state = get()
     const notif = {
-      id: 'prog' + Date.now(),
+      id: generateId('prog'),
       mensaje: datos.mensaje,
       tipo: datos.tipo || 'info',
       fechaProgramada: datos.fechaProgramada,
@@ -995,8 +1057,8 @@ const useStore = create(persist((set, get) => ({
   ejecutarNotificacionesProgramadas: () => {
     const state = get()
     const ahora = Date.now()
-    let pendientes = []
-    let activas = []
+    const pendientes = []
+    const activas = []
     state.notificacionesProgramadas.forEach(n => {
       if (n.activa && new Date(n.fechaProgramada).getTime() <= ahora) {
         pendientes.push(n)
@@ -1006,7 +1068,7 @@ const useStore = create(persist((set, get) => ({
     })
     if (pendientes.length > 0) {
       const nuevasNotifs = pendientes.map(n => ({
-        id: 'notif' + Date.now() + n.id,
+        id: generateId('notif'),
         mensaje: n.mensaje,
         tipo: n.tipo,
         timestamp: new Date().toISOString(),
@@ -1019,7 +1081,7 @@ const useStore = create(persist((set, get) => ({
 }), {
   name: 'snsdm-storage',
   partialize: (state) => ({
-    usuarioActual: state.usuarioActual,
+    usuarioActual: sanitizeUser(state.usuarioActual),
     auditoria: state.auditoria,
     darkMode: state.darkMode,
     notificaciones: state.notificaciones,

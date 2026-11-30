@@ -4,11 +4,11 @@ import { Menu, X, LogOut, Moon, Sun, Bell, CheckCircle, AlertTriangle, Info, Pal
 import useStore from '../../store/useStore'
 
 const roleConfig = {
-  paciente: { color: 'text-blue-600', bg: 'bg-blue-50', label: 'Paciente', border: 'border-blue-600' },
-  eps: { color: 'text-green-600', bg: 'bg-green-50', label: 'EPS', border: 'border-green-600' },
-  farmacia: { color: 'text-amber-600', bg: 'bg-amber-50', label: 'Farmacia', border: 'border-amber-600' },
-   proveedor: { color: 'text-red-600', bg: 'bg-red-50', label: 'Proveedor', border: 'border-red-600' },
-   admin: { color: 'text-purple-600', bg: 'bg-purple-50', label: 'Admin', border: 'border-purple-600' }
+  paciente: { color: 'text-blue-600', bg: 'bg-blue-50', avatarBg: 'bg-blue-100', label: 'Paciente', border: 'border-blue-600' },
+  eps: { color: 'text-green-600', bg: 'bg-green-50', avatarBg: 'bg-green-100', label: 'EPS', border: 'border-green-600' },
+  farmacia: { color: 'text-amber-600', bg: 'bg-amber-50', avatarBg: 'bg-amber-100', label: 'Farmacia', border: 'border-amber-600' },
+  proveedor: { color: 'text-red-600', bg: 'bg-red-50', avatarBg: 'bg-red-100', label: 'Proveedor', border: 'border-red-600' },
+  admin: { color: 'text-purple-600', bg: 'bg-purple-50', avatarBg: 'bg-purple-100', label: 'Admin', border: 'border-purple-600' }
 }
 
 const roleLinks = {
@@ -58,33 +58,27 @@ export default function Navbar({ rol }) {
 
   const [colorOpen, setColorOpen] = useState(false)
   const colorRef = useRef(null)
+  const notifRef = useRef(null)
 
   useEffect(() => {
     const handleClick = (e) => {
       if (colorRef.current && !colorRef.current.contains(e.target)) setColorOpen(false)
+      if (notifRef.current && !notifRef.current.contains(e.target)) setNotifOpen(false)
     }
-    if (colorOpen) document.addEventListener('mousedown', handleClick)
+    if (colorOpen || notifOpen) document.addEventListener('mousedown', handleClick)
     return () => document.removeEventListener('mousedown', handleClick)
-  }, [colorOpen])
+  }, [colorOpen, notifOpen])
 
   const colores = [
     { id: 'default', label: 'Por defecto', color: '#6366f1' },
     { id: 'blue', label: 'Azul', color: '#2563eb' },
     { id: 'green', label: 'Verde', color: '#16a34a' },
-    { id: 'amber', label: 'Ambar', color: '#d97706' },
+    { id: 'amber', label: 'Ámbar', color: '#d97706' },
     { id: 'red', label: 'Rojo', color: '#dc2626' },
     { id: 'purple', label: 'Púrpura', color: '#8b5cf6' },
   ]
   const marcarNotificacionLeida = useStore((s) => s.marcarNotificacionLeida)
   const marcarTodasNotificacionesLeidas = useStore((s) => s.marcarTodasNotificacionesLeidas)
-
-  useEffect(() => {
-    if (darkMode) {
-      document.documentElement.classList.add('dark')
-    } else {
-      document.documentElement.classList.remove('dark')
-    }
-  }, [darkMode])
 
   const config = roleConfig[rol] || roleConfig.paciente
   const links = roleLinks[rol] || []
@@ -98,12 +92,13 @@ export default function Navbar({ rol }) {
     ? usuarioActual.nombre.split(' ').map((p) => p[0]).join('').slice(0, 2).toUpperCase()
     : ''
 
-  const notificacionesFiltradas = notificaciones.filter((n) => {
-    if (n.usuarioId === usuarioActual?.id) return true
-    if (n.rol === usuarioActual?.rol) return true
-    if (n.rol === undefined) return true
-    return false
-  })
+  const notificacionesFiltradas = usuarioActual
+    ? notificaciones.filter((n) => {
+        if (n.usuarioId) return n.usuarioId === usuarioActual.id
+        if (n.rol) return n.rol === usuarioActual.rol
+        return true
+      })
+    : []
 
   const notificacionesRecientes = notificacionesFiltradas.slice(0, 5)
   const noLeidas = notificacionesFiltradas.filter((n) => !n.leida).length
@@ -201,7 +196,7 @@ export default function Navbar({ rol }) {
             </button>
 
             {/* Notification Bell */}
-            <div className="relative">
+            <div className="relative" ref={notifRef}>
               <button
                 onClick={() => setNotifOpen(!notifOpen)}
                 className="relative p-2 text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg"
@@ -268,7 +263,7 @@ export default function Navbar({ rol }) {
               to={`/${rol}/perfil`}
               className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-200 hover:text-gray-900 dark:hover:text-white"
             >
-              <div className={`w-8 h-8 rounded-full ${config.color.replace('text', 'bg').replace('600', '100')} flex items-center justify-center`}>
+              <div className={`w-8 h-8 rounded-full ${config.avatarBg} flex items-center justify-center`}>
                 <span className={`text-xs font-bold ${config.color}`}>{initials}</span>
               </div>
               <span className="font-medium">{usuarioActual?.nombre?.split(' ')[0]}</span>
@@ -315,7 +310,7 @@ export default function Navbar({ rol }) {
             })}
             <hr className="my-2 border-gray-200 dark:border-gray-700" />
             <div className="flex items-center gap-2 px-3 py-2 text-sm text-gray-700 dark:text-gray-200">
-              <div className={`w-8 h-8 rounded-full ${config.color.replace('text', 'bg').replace('600', '100')} flex items-center justify-center`}>
+              <div className={`w-8 h-8 rounded-full ${config.avatarBg} flex items-center justify-center`}>
                 <span className={`text-xs font-bold ${config.color}`}>{initials}</span>
               </div>
               <span className="font-medium">{usuarioActual?.nombre}</span>

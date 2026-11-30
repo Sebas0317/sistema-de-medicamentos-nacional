@@ -6,9 +6,26 @@ import Breadcrumb from '../../components/shared/Breadcrumb'
 import Badge from '../../components/shared/Badge'
 import Modal from '../../components/shared/Modal'
 
+const ROLE_LABELS = {
+  paciente: 'Paciente',
+  eps: 'EPS',
+  farmacia: 'Farmacia',
+  proveedor: 'Proveedor',
+  admin: 'Administrador',
+}
+
+const ROLE_BADGE_VARIANTS = {
+  paciente: 'info',
+  eps: 'success',
+  farmacia: 'warning',
+  proveedor: 'danger',
+  admin: 'purple',
+}
+
 export default function Perfil() {
   const usuarioActual = useStore((s) => s.usuarioActual)
   const eps = useStore((s) => s.eps)
+  const ultimoAcceso = useStore((s) => s.ultimoAcceso)
   const agregarNotificacion = useStore((s) => s.agregarNotificacion)
   const actualizarPerfil = useStore((s) => s.actualizarPerfil)
   const cambiarContrasena = useStore((s) => s.cambiarContrasena)
@@ -56,7 +73,7 @@ export default function Perfil() {
     admin: 'bg-purple-100 text-purple-600'
   }
 
-  const handleCambiarContrasena = async () => {
+  const handleCambiarContrasena = () => {
     setPasswordError('')
     if (passwordForm.nueva !== passwordForm.confirmar) {
       setPasswordError('Las contraseñas no coinciden')
@@ -66,7 +83,7 @@ export default function Perfil() {
       setPasswordError('La contraseña debe tener al menos 6 caracteres')
       return
     }
-    const result = await cambiarContrasena(usuarioActual.id, passwordForm.actual, passwordForm.nueva)
+    const result = cambiarContrasena(usuarioActual.id, passwordForm.actual, passwordForm.nueva)
     if (result.success) {
       setPasswordModal(false)
       setPasswordForm({ actual: '', nueva: '', confirmar: '' })
@@ -75,6 +92,10 @@ export default function Perfil() {
       setPasswordError(result.error)
     }
   }
+
+  const misNotificacionesProgramadas = notificacionesProgramadas.filter(
+    (n) => n.activa && n.usuarioId === usuarioActual.id
+  )
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -91,7 +112,10 @@ export default function Perfil() {
             </div>
             <div>
               <h2 className="text-lg font-bold text-gray-900">{usuarioActual.nombre}</h2>
-              <Badge text={rol === 'paciente' ? 'Paciente' : usuarioActual.entidadNombre || rol} variant={rol === 'paciente' ? 'info' : rol === 'eps' ? 'success' : rol === 'farmacia' ? 'warning' : 'danger'} />
+              <Badge
+                text={rol === 'paciente' ? 'Paciente' : usuarioActual.entidadNombre || ROLE_LABELS[rol] || rol}
+                variant={ROLE_BADGE_VARIANTS[rol] || 'neutral'}
+              />
             </div>
           </div>
 
@@ -124,7 +148,7 @@ export default function Perfil() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
               <div>
                 <span className="text-gray-500">Rol</span>
-                <p className="font-medium text-gray-900 mt-0.5 capitalize">{usuarioActual.rol === 'eps' ? 'EPS' : usuarioActual.rol === 'farmacia' ? 'Farmacia' : usuarioActual.rol === 'proveedor' ? 'Proveedor' : 'Paciente'}</p>
+                <p className="font-medium text-gray-900 mt-0.5">{ROLE_LABELS[usuarioActual.rol] || usuarioActual.rol}</p>
               </div>
               <div>
                 <span className="text-gray-500">Estado de cuenta</span>
@@ -141,7 +165,9 @@ export default function Perfil() {
               </div>
               <div>
                 <span className="text-gray-500">Último acceso</span>
-                <p className="font-medium text-gray-900 mt-0.5">{new Date().toLocaleString('es-CO')}</p>
+                <p className="font-medium text-gray-900 mt-0.5">
+                  {ultimoAcceso ? new Date(ultimoAcceso).toLocaleString('es-CO') : 'Sesión actual'}
+                </p>
               </div>
             </div>
           </div>
@@ -224,14 +250,14 @@ export default function Perfil() {
           </div>
 
           {/* Notificaciones programadas */}
-          {notificacionesProgramadas.filter(n => n.activa).length > 0 && (
+          {misNotificacionesProgramadas.length > 0 && (
             <div className="p-6 border-t border-gray-100 space-y-3">
               <h3 className="font-semibold text-gray-900 flex items-center gap-2">
                 <Clock size={16} className="text-gray-500" />
                 Notificaciones programadas
               </h3>
               <div className="space-y-2">
-                {notificacionesProgramadas.filter(n => n.activa).map(n => (
+                {misNotificacionesProgramadas.map(n => (
                   <div key={n.id} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
                     <div className="text-sm">
                       <p className="font-medium text-gray-900">{n.mensaje}</p>

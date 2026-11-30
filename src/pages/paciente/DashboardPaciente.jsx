@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ShoppingCart, Calendar, Pill, Clock, Search, List, CalendarDays, Bell, AlertTriangle, Stethoscope, FileText, ChevronRight } from 'lucide-react'
+import { ShoppingCart, Calendar, Pill, Clock, Search, List, CalendarDays, Bell, AlertTriangle, Stethoscope, FileText } from 'lucide-react'
 import useStore from '../../store/useStore'
 import Navbar from '../../components/shared/Navbar'
 import Breadcrumb from '../../components/shared/Breadcrumb'
@@ -25,6 +25,8 @@ const estadoLabel = {
 export default function DashboardPaciente() {
   const navigate = useNavigate()
   const usuarioActual = useStore((s) => s.usuarioActual)
+  useStore((s) => s.reservas)
+  useStore((s) => s.citasMedicas)
   const getReservasPorPaciente = useStore((s) => s.getReservasPorPaciente)
   const inventario = useStore((s) => s.inventario)
   const autorizaciones = useStore((s) => s.autorizaciones)
@@ -36,26 +38,33 @@ export default function DashboardPaciente() {
   const [vencidas, setVencidas] = useState(0)
 
   useEffect(() => {
-    const count = verificarVencimientoReservas()
+    const count = verificarVencimientoReservas(usuarioActual?.id || null)
     if (count > 0) setVencidas(count)
-  }, [])
+  }, [verificarVencimientoReservas, usuarioActual?.id])
 
   const reservas = getReservasPorPaciente(usuarioActual?.id || '')
   const activas = reservas.filter((r) => r.estado === 'pendiente' || r.estado === 'confirmada')
-  const proximas = reservas.filter((r) => r.estado === 'confirmada' && r.fechaReclamacion >= new Date().toISOString().split('T')[0])
+  const now = new Date()
+  const hoy = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+  const proximas = reservas.filter((r) => r.estado === 'confirmada' && r.fechaReclamacion >= hoy)
   const disponibles = inventario.filter((i) => i.stock > 0).length
   const authPendientes = autorizaciones.filter((a) => a.pacienteId === usuarioActual?.id && a.estado === 'pendiente').length
 
-  const hora = new Date().getHours()
+  const hora = now.getHours()
   let saludo = 'Buenos días'
   if (hora >= 12 && hora < 18) saludo = 'Buenas tardes'
   if (hora >= 18) saludo = 'Buenas noches'
 
   const ultimasReservas = reservas.slice(0, 3)
-  const notisRecientes = notificaciones.slice(0, 3)
+  const notisRecientes = notificaciones
+    .filter((n) => {
+      if (n.usuarioId) return n.usuarioId === usuarioActual?.id
+      if (n.rol) return n.rol === usuarioActual?.rol
+      return true
+    })
+    .slice(0, 3)
   const citasMedicas = getCitasMedicasPorPaciente(usuarioActual?.id || '')
   const ultimasCitas = citasMedicas.filter(c => c.estado === 'realizada').slice(0, 3)
-  const proximasCitasMedicas = citasMedicas.filter(c => c.estado === 'programada')
 
   return (
     <div className="min-h-screen bg-gray-50">

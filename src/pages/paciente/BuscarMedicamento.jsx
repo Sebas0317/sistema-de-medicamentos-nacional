@@ -75,8 +75,10 @@ export default function BuscarMedicamento() {
     setShowModal(true)
   }
 
-  const handleConfirmarReserva = async () => {
+  const handleConfirmarReserva = () => {
+    if (!usuarioActual || !selectedMed) return
     if (!fechaReclamacion) { setReservaError('Selecciona una fecha'); return }
+    if (esADomicilio && !direccion.trim()) { setReservaError('Ingresa una dirección de entrega'); return }
     setLoading(true)
     setReservaError('')
     setTimeout(() => {
@@ -88,16 +90,29 @@ export default function BuscarMedicamento() {
         horaReclamacion,
         notas,
         esADomicilio,
-        direccion
+        direccion: direccion.trim()
       })
       if (result.ok) {
         setShowModal(false)
-        agregarNotificacion('Reserva creada exitosamente', 'success')
       } else {
         setReservaError(result.error)
       }
       setLoading(false)
     }, 500)
+  }
+
+  const handleCopyShareLink = async (medNombre) => {
+    const shareUrl = `snsdm.gov.co/med/${medNombre.toLowerCase().replace(/\s+/g, '-')}`
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(shareUrl)
+        agregarNotificacion('Enlace copiado al portapapeles', 'success')
+      }
+    } catch {
+      agregarNotificacion('No se pudo copiar el enlace automáticamente', 'warning')
+    } finally {
+      setShareModal(null)
+    }
   }
 
   const epsPaciente = eps.find((e) => e.id === usuarioActual?.epsId)
@@ -243,8 +258,8 @@ export default function BuscarMedicamento() {
             <label className="block text-sm font-medium text-gray-700 mb-1">Seleccionar farmacia</label>
             <select value={selectedFarmId} onChange={(e) => setSelectedFarmId(e.target.value)} className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-accent outline-none">
               {disponibilidad.map((item) => (
-                <option key={item.farmaciaId} value={item.farmaciaId}>
-                  {item.farmaciaNombre} — Stock: {item.stock}
+                <option key={item.farmaciaId} value={item.farmaciaId} disabled={item.stock === 0}>
+                  {item.farmaciaNombre} — Stock: {item.stock}{item.stock === 0 ? ' (Sin stock)' : ''}
                 </option>
               ))}
             </select>
@@ -302,7 +317,7 @@ export default function BuscarMedicamento() {
               <p className="font-mono text-xs text-accent break-all">snsdm.gov.co/med/{shareModal.toLowerCase().replace(/\s+/g, '-')}</p>
             </div>
             <button
-              onClick={() => { navigator.clipboard.writeText(`snsdm.gov.co/med/${shareModal.toLowerCase().replace(/\s+/g, '-')}`); setShareModal(null) }}
+              onClick={() => handleCopyShareLink(shareModal)}
               className="w-full py-2 text-sm font-medium text-white bg-accent hover:opacity-90 rounded-lg"
             >
               Copiar enlace

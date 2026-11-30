@@ -24,6 +24,7 @@ export default function LoginPaciente() {
   const [errors, setErrors] = useState({ documento: '', password: '' })
   const [codigo, setCodigo] = useState('')
   const [canalSeleccionado, setCanalSeleccionado] = useState(null)
+  const [contactoEnmascarado, setContactoEnmascarado] = useState({ correo: '***', sms: '***', whatsapp: '***' })
   const [codigoEnviado, setCodigoEnviado] = useState(false)
   const [showEnviadoModal, setShowEnviadoModal] = useState(false)
 
@@ -39,13 +40,13 @@ export default function LoginPaciente() {
     return !errs.documento && !errs.password
   }
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = (e) => {
     e.preventDefault()
     setError('')
     if (!validate()) return
     setLoading(true)
     setTimeout(() => {
-      const result = login(documento, password)
+      const result = login(documento, password, 'paciente')
       if (result.ok) {
         navigate('/paciente/dashboard')
       } else {
@@ -63,6 +64,9 @@ export default function LoginPaciente() {
     }
     const result = generarOTP(documento)
     if (!result.ok) { setError(result.error); return }
+    if (result.contactoEnmascarado) {
+      setContactoEnmascarado(result.contactoEnmascarado)
+    }
     setCanalSeleccionado(canal)
     setShowEnviadoModal(true)
   }
@@ -97,12 +101,6 @@ export default function LoginPaciente() {
     { id: 'password', label: 'Contraseña', icon: KeyRound },
     { id: 'codigo', label: 'Código', icon: Smartphone },
   ]
-
-  const contactoLabel = {
-    correo: 'kevin****@gmail.com',
-    sms: '*** *** 5678',
-    whatsapp: '*** *** 5678',
-  }
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-white flex items-center justify-center px-4">
@@ -237,7 +235,7 @@ export default function LoginPaciente() {
             <h3 className="text-lg font-bold text-gray-900">Código enviado</h3>
             <p className="text-sm text-gray-600">
               Hemos enviado un código de verificación a{' '}
-              <strong className="text-gray-900">{contactoLabel[canalSeleccionado]}</strong>
+              <strong className="text-gray-900">{contactoEnmascarado[canalSeleccionado]}</strong>
               {' '}vía {canales.find(c => c.id === canalSeleccionado)?.label.toLowerCase()}.
             </p>
             <p className="text-xs text-gray-400">El código expira en 5 minutos</p>

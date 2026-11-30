@@ -11,6 +11,7 @@ const labelMap = {
   buscar: 'Buscar medicamento',
   reservas: 'Mis reservas',
   citas: 'Mis citas',
+  'historial-medico': 'Historial médico',
   farmacias: 'Farmacias y centros de salud',
   solicitudes: 'Solicitudes',
   historial: 'Historial',
@@ -18,6 +19,7 @@ const labelMap = {
   entregas: 'Entregas',
   alertas: 'Alertas de stock',
   suministro: 'Registrar suministro',
+  mensajes: 'Mensajes',
   reportes: 'Reportes',
   auditoria: 'Auditoría',
   perfil: 'Mi perfil'

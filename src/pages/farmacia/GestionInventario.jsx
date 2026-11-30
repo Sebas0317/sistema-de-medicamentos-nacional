@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react'
-import { Plus, Minus, Search, ArrowUpDown, ChevronDown, Package, ArrowDown, ArrowUp, TrendingUp, TrendingDown } from 'lucide-react'
+import { Plus, Minus, Search, Package, ArrowDown, ArrowUp, TrendingUp, TrendingDown } from 'lucide-react'
 import { useLocation } from 'react-router-dom'
 import useStore from '../../store/useStore'
 import Navbar from '../../components/shared/Navbar'
@@ -67,19 +67,24 @@ export default function GestionInventario() {
       m => m.medicamentoId === item.medicamentoId && m.farmaciaId === item.farmaciaId
     )
     if (movs.length === 0) return <Minus size={16} className="text-gray-300 ml-1.5" />
-    const last = movs[movs.length - 1]
-    if (last.tipo === 'entrada') return <TrendingUp size={16} className="text-green-500 ml-1.5" />
+    const latest = movs[0]
+    if (latest.tipo === 'entrada') return <TrendingUp size={16} className="text-green-500 ml-1.5" />
     return <TrendingDown size={16} className="text-red-500 ml-1.5" />
   }
 
   const handleSumar = (item) => actualizarStock(item.farmaciaId, item.medicamentoId, 1, 'sumar')
   const handleRestar = (item) => { if (item.stock > 0) actualizarStock(item.farmaciaId, item.medicamentoId, 1, 'restar') }
-  const handleGuardarStock = (item, valor) => actualizarStock(item.farmaciaId, item.medicamentoId, Number(valor), 'setear')
+  const handleGuardarStock = (item, valor) => {
+    const num = Number(valor)
+    if (Number.isNaN(num)) return
+    actualizarStock(item.farmaciaId, item.medicamentoId, Math.max(0, num), 'setear')
+  }
 
   const handleEntradaMasiva = () => {
-    if (!formEntrada.medicamentoId || !formEntrada.cantidad) return
+    const cantidad = Number(formEntrada.cantidad)
+    if (!formEntrada.medicamentoId || Number.isNaN(cantidad) || cantidad < 1) return
     const operacion = formEntrada.tipo === 'salida' ? 'restar' : 'sumar'
-    actualizarStock(farmaciaId, formEntrada.medicamentoId, Number(formEntrada.cantidad), operacion)
+    actualizarStock(farmaciaId, formEntrada.medicamentoId, cantidad, operacion)
     setEntradaModal(false)
     setFormEntrada({ medicamentoId: '', tipo: 'entrada', cantidad: 1, lote: '', vencimiento: '', observaciones: '' })
   }

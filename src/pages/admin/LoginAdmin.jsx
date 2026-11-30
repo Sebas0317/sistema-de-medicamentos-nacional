@@ -18,11 +18,11 @@ export default function LoginAdmin() {
     setLoading(true)
     setError('')
     setTimeout(() => {
-      const result = login(email, password)
-      if (result.ok && result.usuario.rol === 'admin') {
+      const result = login(email, password, 'admin')
+      if (result.ok) {
         navigate('/admin/dashboard')
       } else {
-        setError('Credenciales inválidas o no tienes permisos de administrador')
+        setError(result.error || 'Credenciales inválidas o no tienes permisos de administrador')
       }
       setLoading(false)
     }, 500)

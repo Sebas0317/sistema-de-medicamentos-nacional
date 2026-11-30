@@ -1,8 +1,8 @@
 import { useState, useRef } from 'react'
 import { jsPDF } from 'jspdf'
-import 'jspdf-autotable'
+import autoTable from 'jspdf-autotable'
 import html2canvas from 'html2canvas'
-import { FileText, Download, BarChart3, PieChart, FileSpreadsheet, ArrowRight, Printer, ImageDown } from 'lucide-react'
+import { FileText, Download, BarChart3, PieChart, FileSpreadsheet, Printer, ImageDown } from 'lucide-react'
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line, Legend, PieChart as RPieChart, Pie, Cell } from 'recharts'
 import useStore from '../../store/useStore'
 import Navbar from '../../components/shared/Navbar'
@@ -16,7 +16,18 @@ const TIPOS_REPORTE = [
   { id: 'actividad', label: 'Reporte de Actividad', icon: PieChart },
 ]
 
-const COLORS = ['#2563eb', '#16a34a', '#d97706', '#dc2626', '#8b5cf6']
+function isWithinDateRange(dateStr, desde, hasta) {
+  if (!desde || !hasta) return true
+  if (!dateStr) return false
+  const day = String(dateStr).slice(0, 10)
+  return day >= desde && day <= hasta
+}
+
+function csvCell(val) {
+  const str = String(val ?? '')
+  const safe = /^[=+\-@\t\r]/.test(str) ? `'${str}` : str
+  return `"${safe.replace(/"/g, '""')}"`
+}
 
 export default function ReportesAdmin() {
   const reservas = useStore((s) => s.reservas)
@@ -24,7 +35,6 @@ export default function ReportesAdmin() {
   const inventario = useStore((s) => s.inventario)
   const suministros = useStore((s) => s.suministros)
   const medicamentos = useStore((s) => s.medicamentos)
-  const farmacias = useStore((s) => s.farmacias)
   const auditoria = useStore((s) => s.auditoria)
   const [tipoReporte, setTipoReporte] = useState('reservas')
   const [exportando, setExportando] = useState(null)
@@ -33,34 +43,90 @@ export default function ReportesAdmin() {
   const [capturando, setCapturando] = useState(false)
   const reporteRef = useRef(null)
 
-  const filteredReservas = fechaDesde && fechaHasta
-    ? reservas.filter(r => r.fechaReclamacion >= fechaDesde && r.fechaReclamacion <= fechaHasta)
-    : reservas
+  const filteredReservas = reservas.filter((r) => isWithinDateRange(r.fechaReclamacion, fechaDesde, fechaHasta))
+  const filteredAutorizaciones = autorizaciones.filter((a) => isWithinDateRange(a.fechaSolicitud, fechaDesde, fechaHasta))
+  const filteredSuministros = suministros.filter((s) => isWithinDateRange(s.fechaRegistro, fechaDesde, fechaHasta))
+  const filteredAuditoria = auditoria.filter((a) => isWithinDateRange(a.fecha, fechaDesde, fechaHasta))
 
-  const filteredAutorizaciones = fechaDesde && fechaHasta
-    ? autorizaciones.filter(a => a.fecha >= fechaDesde && a.fecha <= fechaHasta)
-    : autorizaciones
+  const tipoActual = TIPOS_REPORTE.find((t) => t.id === tipoReporte)
 
-  const filteredSuministros = fechaDesde && fechaHasta
-    ? suministros.filter(s => s.fechaRegistro >= fechaDesde && s.fechaRegistro <= fechaHasta)
-    : suministros
+  const reservasPorEstado = [
+    { name: 'Pendientes', value: filteredReservas.filter((r) => r.estado === 'pendiente').length, color: '#d97706' },
+    { name: 'Confirmadas', value: filteredReservas.filter((r) => r.estado === 'confirmada').length, color: '#16a34a' },
+    { name: 'Entregadas', value: filteredReservas.filter((r) => r.estado === 'entregada').length, color: '#2563eb' },
+    { name: 'Canceladas', value: filteredReservas.filter((r) => r.estado === 'cancelada').length, color: '#dc2626' },
+  ]
 
-  const filteredAuditoria = fechaDesde && fechaHasta
-    ? auditoria.filter(a => a.fecha >= fechaDesde && a.fecha <= fechaHasta)
-    : auditoria
+  const autorizacionesPorEstado = [
+    { name: 'Pendientes', value: filteredAutorizaciones.filter((a) => a.estado === 'pendiente').length, color: '#d97706' },
+    { name: 'Aprobadas', value: filteredAutorizaciones.filter((a) => a.estado === 'aprobada').length, color: '#16a34a' },
+    { name: 'Rechazadas', value: filteredAutorizaciones.filter((a) => a.estado === 'rechazada').length, color: '#dc2626' },
+  ]
+
+  const inventarioCritico = medicamentos.map((m) => {
+    const registros = inventario.filter((i) => i.medicamentoId === m.id)
+    const stock = registros.reduce((acc, item) => acc + item.stock, 0)
+    const minimo = registros.reduce((acc, item) => acc + item.stockMinimo, 0)
+    return { name: m.nombre.split(' ')[0], stock, minimo }
+  })
+
+  const suministrosPorMes = [
+    { name: 'Semana 1', valor: filteredSuministros.filter((s) => new Date(s.fechaRegistro).getDate() <= 7).length },
+    { name: 'Semana 2', valor: filteredSuministros.filter((s) => new Date(s.fechaRegistro).getDate() > 7 && new Date(s.fechaRegistro).getDate() <= 14).length },
+    { name: 'Semana 3', valor: filteredSuministros.filter((s) => new Date(s.fechaRegistro).getDate() > 14 && new Date(s.fechaRegistro).getDate() <= 21).length },
+    { name: 'Semana 4', valor: filteredSuministros.filter((s) => new Date(s.fechaRegistro).getDate() > 21).length },
+  ]
+
+  const actividadPorAccion = [
+    { name: 'Inicio sesión', value: filteredAuditoria.filter((a) => a.accion === 'INICIO_SESION' || a.accion === 'INICIO_SESION_OTP').length, color: '#2563eb' },
+    { name: 'Reservas', value: filteredAuditoria.filter((a) => a.accion === 'CREAR_RESERVA' || a.accion === 'CANCELAR_RESERVA').length, color: '#16a34a' },
+    { name: 'Autorizaciones', value: filteredAuditoria.filter((a) => a.accion.startsWith('APROBAR') || a.accion.startsWith('RECHAZAR')).length, color: '#d97706' },
+    { name: 'Entregas', value: filteredAuditoria.filter((a) => a.accion === 'CONFIRMAR_ENTREGA').length, color: '#8b5cf6' },
+    { name: 'Suministros', value: filteredAuditoria.filter((a) => a.accion === 'REGISTRAR_SUMINISTRO').length, color: '#dc2626' },
+  ]
+
+  const getReportTable = () => {
+    switch (tipoReporte) {
+      case 'reservas':
+        return { headers: ['Estado', 'Cantidad'], rows: reservasPorEstado.map((r) => [r.name, r.value]) }
+      case 'autorizaciones':
+        return { headers: ['Estado', 'Cantidad'], rows: autorizacionesPorEstado.map((a) => [a.name, a.value]) }
+      case 'inventario':
+        return { headers: ['Medicamento', 'Stock Total', 'Stock Mínimo Total'], rows: inventarioCritico.map((i) => [i.name, i.stock, i.minimo]) }
+      case 'suministros':
+        return { headers: ['Semana', 'Suministros'], rows: suministrosPorMes.map((s) => [s.name, s.valor]) }
+      case 'actividad':
+        return { headers: ['Acción', 'Cantidad'], rows: actividadPorAccion.map((a) => [a.name, a.value]) }
+      default:
+        return { headers: [], rows: [] }
+    }
+  }
 
   const exportar = (formato) => {
-    if (formato !== 'pdf') {
-      setExportando(formato)
-      setTimeout(() => {
-        setExportando(null)
-      }, 1500)
+    const date = new Date().toISOString().split('T')[0]
+    const { headers, rows } = getReportTable()
+
+    if (formato === 'print') {
+      window.print()
+      return
+    }
+
+    if (formato === 'excel') {
+      const csv = [headers.map(csvCell).join(','), ...rows.map((r) => r.map(csvCell).join(','))].join('\n')
+      const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' })
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `reporte-${tipoReporte}-${date}.csv`
+      link.click()
+      URL.revokeObjectURL(url)
+      setExportando('excel')
+      setTimeout(() => setExportando(null), 1500)
       return
     }
 
     const doc = new jsPDF()
-    const date = new Date().toISOString().split('T')[0]
-    const title = `SNSDM - Reporte de ${tipoActual.label}`
+    const title = `SNSDM - ${tipoActual?.label || 'Reporte'}`
 
     doc.setFontSize(14)
     doc.text('SNSDM - Sistema Nacional de Seguimiento y Disponibilidad de Medicamentos', 14, 16)
@@ -71,37 +137,9 @@ export default function ReportesAdmin() {
     doc.text(title, 14, 36)
     doc.text(`Fecha: ${new Date().toLocaleDateString('es-CO')}`, 14, 42)
 
-    let headers, rows
-
-    switch (tipoReporte) {
-      case 'reservas':
-        headers = [['Estado', 'Cantidad']]
-        rows = reservasPorEstado.map((r) => [r.name, r.value])
-        break
-      case 'autorizaciones':
-        headers = [['Estado', 'Cantidad']]
-        rows = autorizacionesPorEstado.map((a) => [a.name, a.value])
-        break
-      case 'inventario':
-        headers = [['Medicamento', 'Stock', 'Mínimo']]
-        rows = inventarioCritico.map((i) => [i.name, i.stock, i.minimo])
-        break
-      case 'suministros':
-        headers = [['Semana', 'Valor']]
-        rows = suministrosPorMes.map((s) => [s.name, s.valor])
-        break
-      case 'actividad':
-        headers = [['Acción', 'Cantidad']]
-        rows = actividadPorAccion.map((a) => [a.name, a.value])
-        break
-      default:
-        headers = []
-        rows = []
-    }
-
-    doc.autoTable({
+    autoTable(doc, {
       startY: 48,
-      head: headers,
+      head: [headers],
       body: rows,
     })
 
@@ -111,6 +149,7 @@ export default function ReportesAdmin() {
   }
 
   const capturarImagen = async () => {
+    if (!reporteRef.current) return
     setCapturando(true)
     try {
       const canvas = await html2canvas(reporteRef.current)
@@ -122,40 +161,6 @@ export default function ReportesAdmin() {
       setCapturando(false)
     }
   }
-
-  const tipoActual = TIPOS_REPORTE.find((t) => t.id === tipoReporte)
-
-  const reservasPorEstado = [
-    { name: 'Pendientes', value: filteredReservas.filter((r) => r.estado === 'pendiente').length, color: '#d97706' },
-    { name: 'Confirmadas', value: filteredReservas.filter((r) => r.estado === 'confirmada').length, color: '#16a34a' },
-    { name: 'Canceladas', value: filteredReservas.filter((r) => r.estado === 'cancelada').length, color: '#dc2626' },
-  ]
-
-  const autorizacionesPorEstado = [
-    { name: 'Pendientes', value: filteredAutorizaciones.filter((a) => a.estado === 'pendiente').length, color: '#d97706' },
-    { name: 'Aprobadas', value: filteredAutorizaciones.filter((a) => a.estado === 'aprobada').length, color: '#16a34a' },
-    { name: 'Rechazadas', value: filteredAutorizaciones.filter((a) => a.estado === 'rechazada').length, color: '#dc2626' },
-  ]
-
-  const inventarioCritico = medicamentos.map((m) => {
-    const inv = inventario.find((i) => i.medicamentoId === m.id)
-    return { name: m.nombre.split(' ')[0], stock: inv ? inv.stock : 0, minimo: inv ? inv.stockMinimo : 0 }
-  })
-
-  const suministrosPorMes = [
-    { name: 'Semana 1', valor: filteredSuministros.filter((s) => new Date(s.fechaRegistro).getDate() <= 7).length },
-    { name: 'Semana 2', valor: filteredSuministros.filter((s) => new Date(s.fechaRegistro).getDate() > 7 && new Date(s.fechaRegistro).getDate() <= 14).length },
-    { name: 'Semana 3', valor: filteredSuministros.filter((s) => new Date(s.fechaRegistro).getDate() > 14 && new Date(s.fechaRegistro).getDate() <= 21).length },
-    { name: 'Semana 4', valor: filteredSuministros.filter((s) => new Date(s.fechaRegistro).getDate() > 21).length },
-  ]
-
-  const actividadPorAccion = [
-    { name: 'Inicio sesión', value: filteredAuditoria.filter((a) => a.accion === 'INICIO_SESION').length, color: '#2563eb' },
-    { name: 'Reservas', value: filteredAuditoria.filter((a) => a.accion === 'CREAR_RESERVA' || a.accion === 'CANCELAR_RESERVA').length, color: '#16a34a' },
-    { name: 'Autorizaciones', value: filteredAuditoria.filter((a) => a.accion.startsWith('APROBAR') || a.accion.startsWith('RECHAZAR')).length, color: '#d97706' },
-    { name: 'Entregas', value: filteredAuditoria.filter((a) => a.accion === 'CONFIRMAR_ENTREGA').length, color: '#8b5cf6' },
-    { name: 'Suministros', value: filteredAuditoria.filter((a) => a.accion === 'REGISTRAR_SUMINISTRO').length, color: '#dc2626' },
-  ]
 
   return (
     <div className="min-h-screen bg-gray-50">

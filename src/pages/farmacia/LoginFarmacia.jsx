@@ -29,11 +29,11 @@ export default function LoginFarmacia() {
     if (!validate()) return
     setLoading(true)
     setTimeout(() => {
-      const result = login(email, password)
-      if (result.ok && result.usuario.rol === 'farmacia') {
+      const result = login(email, password, 'farmacia')
+      if (result.ok) {
         navigate('/farmacia/dashboard')
       } else {
-        setError('Credenciales inválidas o no tienes permisos de farmacia')
+        setError(result.error || 'Credenciales inválidas o no tienes permisos de farmacia')
       }
       setLoading(false)
     }, 500)

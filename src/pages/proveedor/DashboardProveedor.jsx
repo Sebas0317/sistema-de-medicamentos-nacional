@@ -1,12 +1,11 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { AlertOctagon, TrendingUp, Package, Layers, ArrowRight } from 'lucide-react'
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line, Legend } from 'recharts'
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line } from 'recharts'
 import useStore from '../../store/useStore'
 import Navbar from '../../components/shared/Navbar'
 import Breadcrumb from '../../components/shared/Breadcrumb'
 import StatCard from '../../components/shared/StatCard'
-import Badge from '../../components/shared/Badge'
 import ChatPanel from '../../components/chat/ChatPanel'
 
 const topMedicamentosData = [
@@ -48,10 +47,12 @@ export default function DashboardProveedor() {
   const farmaciasConAlerta = new Set(criticos.map((c) => c.farmaciaId)).size
 
   // Suministros este mes
-  const mesActual = new Date().getMonth()
+  const now = new Date()
+  const mesActual = now.getMonth()
+  const anioActual = now.getFullYear()
   const suministrosEsteMes = suministros.filter((s) => {
     const fecha = new Date(s.fechaRegistro)
-    return fecha.getMonth() === mesActual && s.proveedorId === proveedorId
+    return fecha.getMonth() === mesActual && fecha.getFullYear() === anioActual && s.proveedorId === proveedorId
   }).length
 
   // Medicamentos críticos total
@@ -61,7 +62,7 @@ export default function DashboardProveedor() {
   const hace30Dias = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)
   const lotesActivos = suministros.filter((s) => {
     const fecha = new Date(s.fechaRegistro)
-    return fecha >= hace30Dias && s.estado === 'entregado'
+    return fecha >= hace30Dias && s.estado === 'entregado' && s.proveedorId === proveedorId
   }).length
 
   // Farmacias críticas para tabla urgente
@@ -93,7 +94,7 @@ export default function DashboardProveedor() {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-4">
           <StatCard label="Farmacias con alerta" value={farmaciasConAlerta} icon={AlertOctagon} colorClass="bg-red-100 text-red-600" />
-          <StatCard label="Suministros registrados hoy" value={suministrosEsteMes} icon={TrendingUp} colorClass="bg-green-100 text-green-600" />
+          <StatCard label="Suministros este mes" value={suministrosEsteMes} icon={TrendingUp} colorClass="bg-green-100 text-green-600" />
           <StatCard label="Medicamentos críticos" value={medicamentosCriticos} icon={Package} colorClass="bg-amber-100 text-amber-600" />
           <StatCard label="Total lotes activos" value={lotesActivos} icon={Layers} colorClass="bg-blue-100 text-blue-600" />
         </div>

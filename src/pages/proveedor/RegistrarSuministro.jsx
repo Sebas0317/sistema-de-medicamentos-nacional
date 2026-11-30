@@ -3,16 +3,15 @@ import useStore from '../../store/useStore'
 import Navbar from '../../components/shared/Navbar'
 import Breadcrumb from '../../components/shared/Breadcrumb'
 import Badge from '../../components/shared/Badge'
-import Modal from '../../components/shared/Modal'
 
 export default function RegistrarSuministro() {
   const usuarioActual = useStore((s) => s.usuarioActual)
   const medicamentos = useStore((s) => s.medicamentos)
   const farmacias = useStore((s) => s.farmacias)
   const inventario = useStore((s) => s.inventario)
+  const suministrosState = useStore((s) => s.suministros)
   const getSuministrosPorProveedor = useStore((s) => s.getSuministrosPorProveedor)
   const registrarSuministro = useStore((s) => s.registrarSuministro)
-  const agregarNotificacion = useStore((s) => s.agregarNotificacion)
 
   const proveedorId = usuarioActual?.entidadId || ''
 
@@ -36,14 +35,19 @@ export default function RegistrarSuministro() {
     data.sort((a, b) => new Date(b.fechaRegistro) - new Date(a.fechaRegistro))
 
     if (filtroFecha === 'mes') {
-      const mesActual = new Date().getMonth()
-      data = data.filter((s) => new Date(s.fechaRegistro).getMonth() === mesActual)
+      const now = new Date()
+      const mesActual = now.getMonth()
+      const anioActual = now.getFullYear()
+      data = data.filter((s) => {
+        const d = new Date(s.fechaRegistro)
+        return d.getMonth() === mesActual && d.getFullYear() === anioActual
+      })
     } else if (filtroFecha === 'ultimo_mes') {
       const hace30dias = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)
       data = data.filter((s) => new Date(s.fechaRegistro) >= hace30dias)
     }
     return data
-  }, [proveedorId, filtroFecha, getSuministrosPorProveedor])
+  }, [proveedorId, filtroFecha, getSuministrosPorProveedor, suministrosState])
 
   const paginatedSum = suministros.slice((historialPage - 1) * 10, historialPage * 10)
   const totalPages = Math.ceil(suministros.length / 10)
@@ -60,7 +64,6 @@ export default function RegistrarSuministro() {
       .sort((a, b) => a.medicamentoNombre.localeCompare(b.medicamentoNombre))
   }, [form.farmaciaId, inventario, medicamentos])
 
-  const medSeleccionado = form.medicamentoId ? medicamentos.find((m) => m.id === form.medicamentoId) : null
   const invActual = form.farmaciaId && form.medicamentoId
     ? inventario.find((i) => i.farmaciaId === form.farmaciaId && i.medicamentoId === form.medicamentoId)
     : null

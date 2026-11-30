@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useMemo } from 'react'
 import { useLocation } from 'react-router-dom'
 import { MapPin, Phone, Clock, Navigation, Building2, Pill, Hospital, Heart } from 'lucide-react'
 import Modal from '../../components/shared/Modal'
@@ -8,6 +8,15 @@ import 'leaflet/dist/leaflet.css'
 import useStore from '../../store/useStore'
 import Navbar from '../../components/shared/Navbar'
 import Breadcrumb from '../../components/shared/Breadcrumb'
+
+const UBICACION_USUARIO = { lat: 4.6386, lng: -74.0868 }
+
+const TAB_TITLES = {
+  todas: 'Todos los lugares',
+  farmacias: 'Farmacias',
+  centros: 'Centros de Salud',
+  favoritos: 'Favoritos',
+}
 
 delete L.Icon.Default.prototype._getIconUrl
 L.Icon.Default.mergeOptions({
@@ -93,30 +102,42 @@ export default function FarmaciasCercanas() {
   const [detalleModal, setDetalleModal] = useState(null)
   const lugarRefs = useRef({})
 
-  const ubicacionUsuario = { lat: 4.6386, lng: -74.0868 }
+  const ubicacionUsuario = UBICACION_USUARIO
 
   useEffect(() => {
-    if (lugarDestino && lugarRefs.current[lugarDestino]) {
-      setTimeout(() => {
-        lugarRefs.current[lugarDestino]?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-      }, 100)
-    }
-  }, [])
+    if (!lugarDestino || !lugarRefs.current[lugarDestino]) return
+    const timer = setTimeout(() => {
+      lugarRefs.current[lugarDestino]?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    }, 100)
+    return () => clearTimeout(timer)
+  }, [lugarDestino])
 
-  const farmaciasConDistancia = farmacias.map((f) => ({
-    ...f,
-    tipo: 'Farmacia',
-    distancia: calcularDistancia(ubicacionUsuario.lat, ubicacionUsuario.lng, f.lat, f.lng),
-  })).sort((a, b) => a.distancia - b.distancia)
+  const farmaciasConDistancia = useMemo(() => (
+    farmacias.map((f) => ({
+      ...f,
+      tipo: 'Farmacia',
+      distancia: calcularDistancia(ubicacionUsuario.lat, ubicacionUsuario.lng, f.lat, f.lng),
+    })).sort((a, b) => a.distancia - b.distancia)
+  ), [farmacias, ubicacionUsuario])
 
-  const centrosConDistancia = centrosSalud.map((c) => ({
-    ...c,
-    distancia: calcularDistancia(ubicacionUsuario.lat, ubicacionUsuario.lng, c.lat, c.lng),
-  })).sort((a, b) => a.distancia - b.distancia)
+  const centrosConDistancia = useMemo(() => (
+    centrosSalud.map((c) => ({
+      ...c,
+      distancia: calcularDistancia(ubicacionUsuario.lat, ubicacionUsuario.lng, c.lat, c.lng),
+    })).sort((a, b) => a.distancia - b.distancia)
+  ), [centrosSalud, ubicacionUsuario])
 
-  const todos = [...farmaciasConDistancia, ...centrosConDistancia].sort((a, b) => a.distancia - b.distancia)
+  const todos = useMemo(
+    () => [...farmaciasConDistancia, ...centrosConDistancia].sort((a, b) => a.distancia - b.distancia),
+    [farmaciasConDistancia, centrosConDistancia]
+  )
 
-  const lugares = activeTab === 'todas' ? todos : activeTab === 'farmacias' ? farmaciasConDistancia : activeTab === 'favoritos' ? todos.filter((l) => favoritos.includes(l.id)) : centrosConDistancia
+  const lugares = useMemo(() => {
+    if (activeTab === 'todas') return todos
+    if (activeTab === 'farmacias') return farmaciasConDistancia
+    if (activeTab === 'favoritos') return todos.filter((l) => favoritos.includes(l.id))
+    return centrosConDistancia
+  }, [activeTab, todos, farmaciasConDistancia, centrosConDistancia, favoritos])
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -160,7 +181,7 @@ export default function FarmaciasCercanas() {
 
           <div className="space-y-4">
             <h2 className="text-lg font-semibold text-gray-900">
-              {activeTab === 'todas' ? 'Todos los lugares' : activeTab === 'farmacias' ? 'Farmacias' : activeTab === 'favoritos' ? 'Favoritos' : 'Centros de Salud'}
+              {TAB_TITLES[activeTab] || 'Centros de Salud'}
               <span className="text-sm font-normal text-gray-500 ml-2">({lugares.length})</span>
             </h2>
             <div className="space-y-3 max-h-[500px] overflow-y-auto pr-1">

@@ -64,11 +64,11 @@ export default function ToastContainer() {
   const usuarioActual = useStore((s) => s.usuarioActual)
 
   const notificacionesFiltradas = useMemo(() => {
+    if (!usuarioActual) return []
     return notificaciones.filter((n) => {
-      if (n.usuarioId === usuarioActual?.id) return true
-      if (n.rol === usuarioActual?.rol) return true
-      if (n.rol === undefined) return true
-      return false
+      if (n.usuarioId) return n.usuarioId === usuarioActual.id
+      if (n.rol) return n.rol === usuarioActual.rol
+      return true
     })
   }, [notificaciones, usuarioActual])
 

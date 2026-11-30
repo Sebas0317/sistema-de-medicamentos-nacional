@@ -29,11 +29,11 @@ export default function LoginProveedor() {
     if (!validate()) return
     setLoading(true)
     setTimeout(() => {
-      const result = login(email, password)
-      if (result.ok && result.usuario.rol === 'proveedor') {
+      const result = login(email, password, 'proveedor')
+      if (result.ok) {
         navigate('/proveedor/dashboard')
       } else {
-        setError('Credenciales inválidas o no tienes permisos de proveedor')
+        setError(result.error || 'Credenciales inválidas o no tienes permisos de proveedor')
       }
       setLoading(false)
     }, 500)
@@ -47,7 +47,7 @@ export default function LoginProveedor() {
             <Truck size={32} className="text-red-600" />
           </div>
           <h1 className="text-2xl font-bold text-gray-900">Portal Proveedor</h1>
-          <p className="text-gray-500 text-sm mt-1">Distribución y monitorio de stock</p>
+          <p className="text-gray-500 text-sm mt-1">Distribución y monitoreo de stock</p>
         </div>
         <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
           <form onSubmit={handleSubmit} className="space-y-4">

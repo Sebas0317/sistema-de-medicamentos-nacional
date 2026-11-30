@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { Calendar, FileText, Download, Pill, AlertCircle, CheckCircle, Send, Stethoscope, Plus, Clock, MapPin, User, Building2 } from 'lucide-react'
 import useStore from '../../store/useStore'
 import Modal from '../../components/shared/Modal'
@@ -9,12 +8,23 @@ import Breadcrumb from '../../components/shared/Breadcrumb'
 
 const estadosFormula = {
   activa: { label: 'Activa', variant: 'success' },
-  vencida: { label: 'Vencida', variant: 'error' },
+  vencida: { label: 'Vencida', variant: 'danger' },
   autorizacion_pendiente: { label: 'Autorización solicitada', variant: 'warning' },
 }
 
+function formatLocalDate(dateStr, options) {
+  if (!dateStr) return ''
+  const normalized = /^\d{4}-\d{2}-\d{2}$/.test(dateStr) ? `${dateStr}T12:00:00` : dateStr
+  return new Date(normalized).toLocaleDateString('es-CO', options)
+}
+
+function getTomorrowLocalDate() {
+  const d = new Date()
+  d.setDate(d.getDate() + 1)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
 export default function HistorialMedico() {
-  const navigate = useNavigate()
   const usuarioActual = useStore((s) => s.usuarioActual)
   const getCitasMedicasPorPaciente = useStore((s) => s.getCitasMedicasPorPaciente)
   const getFormulasPorPaciente = useStore((s) => s.getFormulasPorPaciente)
@@ -22,10 +32,12 @@ export default function HistorialMedico() {
   const solicitarAutorizacionFormula = useStore((s) => s.solicitarAutorizacionFormula)
   const farmacias = useStore((s) => s.farmacias)
   const inventario = useStore((s) => s.inventario)
-  const medicamentos = useStore((s) => s.medicamentos)
   const crearReserva = useStore((s) => s.crearReserva)
   const getReservasPorPaciente = useStore((s) => s.getReservasPorPaciente)
-  const formulasMedicasStore = useStore((s) => s.formulasMedicas)
+  // Subscribe to collections so updates trigger re-renders
+  useStore((s) => s.formulasMedicas)
+  useStore((s) => s.citasMedicas)
+  useStore((s) => s.reservas)
 
   const pacienteId = usuarioActual?.id || ''
 
@@ -34,7 +46,6 @@ export default function HistorialMedico() {
   const reservas = getReservasPorPaciente(pacienteId)
 
   const [verDetalleCita, setVerDetalleCita] = useState(null)
-  const [verFormula, setVerFormula] = useState(null)
   const [reservarModal, setReservarModal] = useState(null)
   const [authConfirm, setAuthConfirm] = useState(null)
   const [descargando, setDescargando] = useState(false)
@@ -52,7 +63,6 @@ export default function HistorialMedico() {
 
   const confirmarReserva = () => {
     if (!reservarModal.farmaciaId || !reservarModal.fecha || !reservarModal.hora) return
-    const med = medicamentos.find(m => m.id === reservarModal.medicamentoId)
     const result = crearReserva({
       pacienteId,
       medicamentoId: reservarModal.medicamentoId,
@@ -201,7 +211,7 @@ export default function HistorialMedico() {
       <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700">
         <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between">
           <h2 className="text-lg font-bold text-gray-900 dark:text-gray-100">Fórmulas Activas</h2>
-          <Badge variant="success">{formulasActivas.length}</Badge>
+          <Badge text={String(formulasActivas.length)} variant="success" />
         </div>
         <div className="px-6 py-4">
           {formulasActivas.length === 0 ? (
@@ -219,7 +229,7 @@ export default function HistorialMedico() {
                       <p className="text-xs text-gray-500 dark:text-gray-400">{f.especialidad}</p>
                     </div>
                     <div className="text-right">
-                      <p className="text-xs text-gray-500 dark:text-gray-400">Vence: {new Date(f.fechaVencimiento).toLocaleDateString('es-CO')}</p>
+                      <p className="text-xs text-gray-500 dark:text-gray-400">Vence: {formatLocalDate(f.fechaVencimiento)}</p>
                       <div className="flex items-center gap-1 mt-1 justify-end">
                         <Clock size={12} className="text-green-500" />
                         <span className="text-xs text-green-600 font-medium">Activa</span>
@@ -246,7 +256,7 @@ export default function HistorialMedico() {
                   </div>
                   {f.cita && (
                     <p className="text-xs text-gray-400 dark:text-gray-500 mt-2">
-                      Emitida el {new Date(f.fechaEmision).toLocaleDateString('es-CO')} en {f.cita.centroSalud?.nombre || 'consulta médica'}
+                      Emitida el {formatLocalDate(f.fechaEmision)} en {f.cita.centroSalud?.nombre || 'consulta médica'}
                     </p>
                   )}
                 </div>
@@ -261,7 +271,7 @@ export default function HistorialMedico() {
         <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700">
           <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between">
             <h2 className="text-lg font-bold text-gray-900 dark:text-gray-100">Fórmulas Vencidas</h2>
-            <Badge variant="error">{formulasVencidas.length}</Badge>
+            <Badge text={String(formulasVencidas.length)} variant="danger" />
           </div>
           <div className="px-6 py-4 space-y-4">
             {formulasPendientes.map(f => (
@@ -271,10 +281,10 @@ export default function HistorialMedico() {
                     <p className="text-sm font-semibold text-gray-900 dark:text-gray-100">{f.medico}</p>
                     <p className="text-xs text-gray-500 dark:text-gray-400">{f.especialidad}</p>
                   </div>
-                  <Badge variant="warning">Autorización solicitada</Badge>
+                  <Badge text="Autorización solicitada" variant="warning" />
                 </div>
                 <p className="text-sm text-gray-700 dark:text-gray-300 mb-2">{f.diagnostico}</p>
-                <p className="text-xs text-gray-500 dark:text-gray-400">Vencía: {new Date(f.fechaVencimiento).toLocaleDateString('es-CO')}</p>
+                <p className="text-xs text-gray-500 dark:text-gray-400">Vencía: {formatLocalDate(f.fechaVencimiento)}</p>
               </div>
             ))}
 
@@ -286,7 +296,7 @@ export default function HistorialMedico() {
                     <p className="text-xs text-gray-500 dark:text-gray-400">{f.especialidad}</p>
                   </div>
                   <div className="text-right">
-                    <p className="text-xs text-red-600 font-medium">Vencida el {new Date(f.fechaVencimiento).toLocaleDateString('es-CO')}</p>
+                    <p className="text-xs text-red-600 font-medium">Vencida el {formatLocalDate(f.fechaVencimiento)}</p>
                     <div className="flex items-center gap-1 mt-1 justify-end">
                       <AlertCircle size={12} className="text-red-500" />
                       <span className="text-xs text-red-600 font-medium">Vencida</span>
@@ -377,9 +387,10 @@ export default function HistorialMedico() {
               <div>
                 <div className="flex items-center justify-between mb-3">
                   <span className="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wider">Fórmula médica</span>
-                  <Badge variant={estadosFormula[verDetalleCita.formula.estado]?.variant} size="sm">
-                    {estadosFormula[verDetalleCita.formula.estado]?.label}
-                  </Badge>
+                  <Badge
+                    text={estadosFormula[verDetalleCita.formula.estado]?.label}
+                    variant={estadosFormula[verDetalleCita.formula.estado]?.variant}
+                  />
                 </div>
 
                 <div className="grid grid-cols-2 gap-3 mb-3">
@@ -438,71 +449,6 @@ export default function HistorialMedico() {
         </Modal>
       )}
 
-      {/* Modal: Ver fórmula */}
-      {verFormula && (
-        <Modal isOpen={!!verFormula} onClose={() => setVerFormula(null)} title="Fórmula Médica" size="lg">
-          <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-4 p-4 bg-gray-50 dark:bg-gray-700/40 rounded-xl">
-              <div>
-                <p className="text-xs text-gray-500 dark:text-gray-400">Médico</p>
-                <p className="text-sm font-medium text-gray-900 dark:text-gray-100">{verFormula.medico}</p>
-              </div>
-              <div>
-                <p className="text-xs text-gray-500 dark:text-gray-400">Especialidad</p>
-                <p className="text-sm font-medium text-gray-900 dark:text-gray-100">{verFormula.especialidad}</p>
-              </div>
-              <div>
-                <p className="text-xs text-gray-500 dark:text-gray-400">Fecha de emisión</p>
-                <p className="text-sm font-medium text-gray-900 dark:text-gray-100">{new Date(verFormula.fechaEmision).toLocaleDateString('es-CO')}</p>
-              </div>
-              <div>
-                <p className="text-xs text-gray-500 dark:text-gray-400">Vencimiento</p>
-                <p className="text-sm font-medium text-gray-900 dark:text-gray-100">{new Date(verFormula.fechaVencimiento).toLocaleDateString('es-CO')}</p>
-              </div>
-            </div>
-
-            <div>
-              <p className="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-1">Diagnóstico</p>
-              <p className="text-sm text-gray-900 dark:text-gray-100">{verFormula.diagnostico}</p>
-            </div>
-
-            <div>
-              <p className="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-2">Medicamentos recetados</p>
-              <div className="space-y-2">
-                {verFormula.medicamentos.map(m => (
-                  <div key={m.medicamentoId} className="p-3 border border-gray-200 dark:border-gray-600 rounded-xl">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <Pill size={16} className="text-accent" />
-                        <span className="text-sm font-semibold text-gray-900 dark:text-gray-100">{m.nombre}</span>
-                      </div>
-                      {verFormula.estado === 'activa' && (
-                        <button onClick={() => { setVerFormula(null); handleReservar(m.medicamentoId, verFormula.id) }}
-                          className="flex items-center gap-1 px-3 py-1.5 bg-accent text-white text-xs font-medium rounded-lg hover:opacity-90 transition-colors">
-                          <Plus size={12} />Reservar
-                        </button>
-                      )}
-                    </div>
-                    <div className="mt-2 grid grid-cols-2 gap-2 text-xs text-gray-500 dark:text-gray-400">
-                      <span>Dosis: {m.dosis}</span>
-                      <span>Cantidad: {m.cantidad}</span>
-                    </div>
-                    <p className="text-xs text-gray-600 dark:text-gray-300 mt-1">{m.indicaciones}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {verFormula.estado === 'vencida' && (
-              <button onClick={() => { setVerFormula(null); handleSolicitarAutorizacion(verFormula.id) }}
-                className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-amber-500 hover:bg-amber-600 text-white text-sm font-medium rounded-lg transition-colors">
-                <Send size={16} />Solicitar autorización a la EPS
-              </button>
-            )}
-          </div>
-        </Modal>
-      )}
-
       {/* Modal: Reservar medicamento */}
       {reservarModal && (
         <Modal isOpen={!!reservarModal} onClose={() => setReservarModal(null)} title="Reservar medicamento" size="md">
@@ -526,7 +472,7 @@ export default function HistorialMedico() {
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Fecha</label>
-                    <input type="date" value={reservarModal.fecha} onChange={(e) => setReservarModal({ ...reservarModal, fecha: e.target.value })}
+                    <input type="date" min={getTomorrowLocalDate()} value={reservarModal.fecha} onChange={(e) => setReservarModal({ ...reservarModal, fecha: e.target.value })}
                       className="w-full px-3 py-2 border border-gray-200 dark:border-gray-600 rounded-lg text-sm bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-accent outline-none" />
                   </div>
                   <div>

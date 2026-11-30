@@ -21,11 +21,11 @@ export default function ChatPanel() {
 
     if (!esFarmaciaProveedor) return false
 
-    if (rol === 'farmacia') {
+    if (rol === 'farmacia' || rol === 'proveedor') {
       return m.remitenteId === entidadId || m.destinatarioId === entidadId
     }
 
-    return true
+    return false
   })
 
   const handleSend = () => {

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { jsPDF } from 'jspdf'
+import autoTable from 'jspdf-autotable'
 import { CheckCircle, Clock, MapPin, XCircle } from 'lucide-react'
 import useStore from '../../store/useStore'
 import Navbar from '../../components/shared/Navbar'
@@ -7,16 +8,21 @@ import Breadcrumb from '../../components/shared/Breadcrumb'
 import Badge from '../../components/shared/Badge'
 import Modal from '../../components/shared/Modal'
 import EmptyState from '../../components/shared/EmptyState'
-import useRelativeTime from '../../hooks/useRelativeTime'
 
 const tabs = ['Pendientes', 'Listas para entregar', 'Completadas', 'Fallidas']
+
+const ESTADO_ENTREGA_BADGE = {
+  entregada: { text: 'Entregada', variant: 'success' },
+  lista: { text: 'Lista', variant: 'info' },
+  fallida: { text: 'Fallida', variant: 'danger' },
+  pendiente: { text: 'Pendiente', variant: 'warning' },
+}
 
 export default function ConfirmarEntregas() {
   const usuarioActual = useStore((s) => s.usuarioActual)
   const entregasState = useStore((s) => s.entregas)
   const usuarios = useStore((s) => s.usuarios)
   const medicamentos = useStore((s) => s.medicamentos)
-  const farmacias = useStore((s) => s.farmacias)
   const reservas = useStore((s) => s.reservas)
   const marcarEntregaLista = useStore((s) => s.marcarEntregaLista)
   const confirmarEntrega = useStore((s) => s.confirmarEntrega)
@@ -67,10 +73,10 @@ export default function ConfirmarEntregas() {
   }
 
   const handleConfirmar = () => {
-    if (!confirmModal || !firmaDigital || !check1 || !check2) return
-    const result = confirmarEntrega(confirmModal.id, firmaDigital)
+    if (!confirmModal || !firmaDigital.trim() || !check1 || !check2) return
+    const result = confirmarEntrega(confirmModal.id, firmaDigital.trim())
     if (result) {
-      setReciboModal(result)
+      setReciboModal({ ...confirmModal, ...result, recibeNombre: recibeNombre.trim() || confirmModal.pacienteNombre })
       setConfirmModal(null)
     }
   }
@@ -84,21 +90,22 @@ export default function ConfirmarEntregas() {
 
     const campos = [
       ['Farmacia', usuarioActual?.entidadNombre || ''],
-      ['Paciente', recibo.pacienteNombre],
-      ['Medicamento', recibo.medicamentoNombre],
+      ['Paciente', recibo.pacienteNombre || ''],
+      ['Medicamento', recibo.medicamentoNombre || ''],
       ['Cantidad', '1'],
       ['Fecha/Hora', new Date().toLocaleString('es-CO')],
-      ['Recibe', recibo.firmaDigital],
+      ['Recibe', recibo.recibeNombre || recibo.firmaDigital || ''],
+      ['Firma / Cédula', recibo.firmaDigital || ''],
     ]
 
-    doc.autoTable({
+    autoTable(doc, {
       startY: 34,
       head: [['Campo', 'Valor']],
       body: campos,
       theme: 'grid',
     })
 
-    const finalY = doc.lastAutoTable.finalY || 80
+    const finalY = doc.lastAutoTable?.finalY || 80
     doc.setFontSize(9)
     doc.text('Este documento es válido como constancia de entrega', 14, finalY + 14)
 
@@ -125,7 +132,10 @@ export default function ConfirmarEntregas() {
             <div key={e.id} className="bg-white rounded-xl border border-gray-100 shadow-sm p-5">
               <div className="flex items-start justify-between mb-3">
                 <div className="flex items-center gap-2">
-                  <Badge text={e.estado === 'entregada' ? 'Entregada' : e.estado === 'lista' ? 'Lista' : 'Pendiente'} variant={e.estado === 'entregada' ? 'success' : e.estado === 'lista' ? 'info' : 'warning'} />
+                  <Badge
+                    text={(ESTADO_ENTREGA_BADGE[e.estado] || ESTADO_ENTREGA_BADGE.pendiente).text}
+                    variant={(ESTADO_ENTREGA_BADGE[e.estado] || ESTADO_ENTREGA_BADGE.pendiente).variant}
+                  />
                   <span className="text-xs text-gray-400">ID: {e.id}</span>
                 </div>
                 <span className="text-xs text-gray-400">{e.fechaAsignacion ? new Date(e.fechaAsignacion).toLocaleDateString('es-CO') : ''}</span>
