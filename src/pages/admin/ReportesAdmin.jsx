@@ -131,14 +131,13 @@ export default function ReportesAdmin() {
     doc.setFontSize(14)
     doc.text('SNSDM - Sistema Nacional de Seguimiento y Disponibilidad de Medicamentos', 14, 16)
     doc.setFontSize(9)
-    doc.text('Universidad del Tolima · Ingeniería de Software · Prof. Edna Lucero Triana Salgado', 14, 22)
-    doc.text('CIPA: Juan Sebastian Sandoval · Andres Cipamocha · Cebastian Molina · Diego Lavacude', 14, 28)
+    doc.text('Plataforma de seguimiento, disponibilidad y trazabilidad farmacéutica', 14, 22)
     doc.setFontSize(10)
-    doc.text(title, 14, 36)
-    doc.text(`Fecha: ${new Date().toLocaleDateString('es-CO')}`, 14, 42)
+    doc.text(title, 14, 30)
+    doc.text(`Fecha: ${new Date().toLocaleDateString('es-CO')}`, 14, 36)
 
     autoTable(doc, {
-      startY: 48,
+      startY: 42,
       head: [headers],
       body: rows,
     })

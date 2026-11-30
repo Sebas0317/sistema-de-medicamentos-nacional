@@ -83,12 +83,8 @@ export default function LandingPage() {
           Sistema Nacional de Seguimiento y Disponibilidad de Medicamentos
         </p>
         <p className="text-sm text-gray-400 mt-1">
-          Plataforma digital para la gestión de medicamentos en Colombia
+          Plataforma digital para la gestión y trazabilidad de medicamentos en Colombia
         </p>
-        <div className="mt-4 text-xs text-gray-500 space-y-1">
-          <p className="font-medium text-gray-700">CIPA: Juan Sebastian Sandoval · Andres Cipamocha · Cebastian Molina · Diego Lavacude</p>
-          <p>Universidad del Tolima · Ingeniería de Software · Prof. Edna Lucero Triana Salgado · 2026</p>
-        </div>
       </header>
 
       {/* Si ya hay usuario logueado */}
@@ -142,7 +138,7 @@ export default function LandingPage() {
 
       {/* Footer */}
       <footer className="py-4 text-center text-xs text-gray-400 border-t border-gray-200">
-        Universidad del Tolima &middot; Ingeniería de Software IV Semestre &middot; 2026
+        SNSDM &middot; Desarrollado por Juan Sebastián Sandoval &middot; 2026
       </footer>
     </div>
   )
