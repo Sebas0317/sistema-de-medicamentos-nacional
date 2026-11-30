@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { Menu, X, LogOut, Moon, Sun, Bell, CheckCircle, AlertTriangle, Info, Palette } from 'lucide-react'
+import { Menu, X, LogOut, Moon, Sun, Bell, CheckCircle, AlertTriangle, Info, Palette, Accessibility } from 'lucide-react'
 import useStore from '../../store/useStore'
 
 const roleConfig = {
@@ -55,19 +55,26 @@ export default function Navbar({ rol }) {
   const notificaciones = useStore((s) => s.notificaciones)
   const accentColor = useStore((s) => s.accentColor)
   const setAccentColor = useStore((s) => s.setAccentColor)
+  const fontScale = useStore((s) => s.fontScale)
+  const setFontScale = useStore((s) => s.setFontScale)
+  const highContrast = useStore((s) => s.highContrast)
+  const toggleHighContrast = useStore((s) => s.toggleHighContrast)
 
   const [colorOpen, setColorOpen] = useState(false)
+  const [a11yOpen, setA11yOpen] = useState(false)
   const colorRef = useRef(null)
   const notifRef = useRef(null)
+  const a11yRef = useRef(null)
 
   useEffect(() => {
     const handleClick = (e) => {
       if (colorRef.current && !colorRef.current.contains(e.target)) setColorOpen(false)
       if (notifRef.current && !notifRef.current.contains(e.target)) setNotifOpen(false)
+      if (a11yRef.current && !a11yRef.current.contains(e.target)) setA11yOpen(false)
     }
-    if (colorOpen || notifOpen) document.addEventListener('mousedown', handleClick)
+    if (colorOpen || notifOpen || a11yOpen) document.addEventListener('mousedown', handleClick)
     return () => document.removeEventListener('mousedown', handleClick)
-  }, [colorOpen, notifOpen])
+  }, [colorOpen, notifOpen, a11yOpen])
 
   const colores = [
     { id: 'default', label: 'Por defecto', color: '#6366f1' },
@@ -165,6 +172,56 @@ export default function Navbar({ rol }) {
 
           {/* Desktop right section */}
           <div className="hidden md:flex items-center gap-2">
+            {/* Accesibilidad */}
+            <div className="relative" ref={a11yRef}>
+              <button
+                onClick={() => setA11yOpen(!a11yOpen)}
+                aria-label="Opciones de accesibilidad"
+                title="Accesibilidad (tamaño de texto y contraste)"
+                className="p-2 text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg"
+              >
+                <Accessibility size={18} />
+              </button>
+              {a11yOpen && (
+                <div className="absolute right-0 mt-2 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-lg z-50 p-3 w-56 space-y-3">
+                  <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Accesibilidad</p>
+                  <div>
+                    <p className="text-xs text-gray-600 dark:text-gray-300 mb-1.5">Tamaño de texto</p>
+                    <div className="grid grid-cols-3 gap-1">
+                      {[
+                        { id: 'normal', label: 'A' },
+                        { id: 'large', label: 'A+' },
+                        { id: 'xlarge', label: 'A++' },
+                      ].map((opt) => (
+                        <button
+                          key={opt.id}
+                          onClick={() => setFontScale(opt.id)}
+                          className={`py-1.5 text-xs font-semibold rounded-lg border transition-colors ${
+                            fontScale === opt.id
+                              ? 'bg-accent text-white border-accent'
+                              : 'border-gray-200 dark:border-gray-600 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <button
+                    onClick={toggleHighContrast}
+                    className={`w-full flex items-center justify-between px-3 py-2 text-xs font-medium rounded-lg border transition-colors ${
+                      highContrast
+                        ? 'bg-gray-900 text-white border-gray-900'
+                        : 'border-gray-200 dark:border-gray-600 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700'
+                    }`}
+                  >
+                    <span>Alto contraste</span>
+                    <span>{highContrast ? 'Activo' : 'Off'}</span>
+                  </button>
+                </div>
+              )}
+            </div>
+
             {/* Accent Color */}
             <div className="relative" ref={colorRef}>
               <button onClick={() => setColorOpen(!colorOpen)} className="p-2 text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg">

@@ -16,6 +16,9 @@ export default function AlertasStock() {
   const inventario = useStore((s) => s.inventario)
   const medicamentos = useStore((s) => s.medicamentos)
   const farmacias = useStore((s) => s.farmacias)
+  const reservas = useStore((s) => s.reservas)
+  const movimientosInventario = useStore((s) => s.movimientosInventario)
+  const getPrediccionDesabastecimiento = useStore((s) => s.getPrediccionDesabastecimiento)
   const registrarSuministro = useStore((s) => s.registrarSuministro)
 
   const [busqueda, setBusqueda] = useState('')
@@ -29,10 +32,10 @@ export default function AlertasStock() {
   const proveedorId = usuarioActual?.entidadId || ''
 
   const items = useMemo(() => {
-    let data = inventario.map((i) => {
+    let data = getPrediccionDesabastecimiento().map((i) => {
       const med = medicamentos.find((m) => m.id === i.medicamentoId)
       const farm = farmacias.find((f) => f.id === i.farmaciaId)
-      return { ...i, medicamentoNombre: med?.nombre || '', codigoATC: med?.codigoATC || '', farmaciaNombre: farm?.nombre || '', medicamento: med, farmacia: farm }
+      return { ...i, medicamento: med, farmacia: farm }
     })
 
     if (busqueda) {
@@ -41,20 +44,13 @@ export default function AlertasStock() {
     }
     if (filtroFarmacia !== 'todas') data = data.filter((i) => i.farmaciaId === filtroFarmacia)
 
-    if (filtroCriticidad === 'Sin stock') data = data.filter((i) => i.stock === 0)
-    else if (filtroCriticidad === 'Crítico (≤ mínimo)') data = data.filter((i) => i.stock > 0 && i.stock <= i.stockMinimo)
-    else if (filtroCriticidad === 'Advertencia') data = data.filter((i) => i.stock > i.stockMinimo && i.stock <= i.stockMinimo * 2)
-    else if (filtroCriticidad === 'OK') data = data.filter((i) => i.stock > i.stockMinimo * 2)
-
-    // Ordenar: sin stock primero, luego críticos
-    data.sort((a, b) => {
-      const scoreA = a.stock === 0 ? 0 : a.stock <= a.stockMinimo ? 1 : 2
-      const scoreB = b.stock === 0 ? 0 : b.stock <= b.stockMinimo ? 1 : 2
-      return scoreA - scoreB
-    })
+    if (filtroCriticidad === 'Sin stock') data = data.filter((i) => i.stockDisponible === 0)
+    else if (filtroCriticidad === 'Crítico (≤ mínimo)') data = data.filter((i) => i.stockDisponible > 0 && i.stockDisponible <= i.stockMinimo)
+    else if (filtroCriticidad === 'Advertencia') data = data.filter((i) => i.stockDisponible > i.stockMinimo && i.stockDisponible <= i.stockMinimo * 2)
+    else if (filtroCriticidad === 'OK') data = data.filter((i) => i.stockDisponible > i.stockMinimo * 2)
 
     return data
-  }, [inventario, medicamentos, farmacias, busqueda, filtroFarmacia, filtroCriticidad])
+  }, [inventario, medicamentos, farmacias, reservas, movimientosInventario, getPrediccionDesabastecimiento, busqueda, filtroFarmacia, filtroCriticidad])
 
   const criticosActivos = items.filter((i) => i.stock <= i.stockMinimo).length
 
@@ -123,6 +119,7 @@ export default function AlertasStock() {
                     <th className="text-left px-4 py-3 font-medium">Medicamento</th>
                     <th className="text-left px-4 py-3 font-medium">Stock</th>
                     <th className="text-left px-4 py-3 font-medium">Mínimo</th>
+                    <th className="text-left px-4 py-3 font-medium">Cobertura est.</th>
                     <th className="text-left px-4 py-3 font-medium">Estado</th>
                     <th className="text-left px-4 py-3 font-medium">Actualización</th>
                     <th className="text-left px-4 py-3 font-medium">Acción</th>
@@ -131,7 +128,8 @@ export default function AlertasStock() {
                 <tbody className="divide-y divide-gray-100">
                   {items.map((item) => {
                     const badge = getBadge(item)
-                    const rowColor = item.stock === 0 ? 'bg-red-50' : item.stock <= item.stockMinimo ? 'bg-orange-50' : ''
+                    const rowColor = item.stockDisponible === 0 ? 'bg-red-50' : item.stockDisponible <= item.stockMinimo ? 'bg-orange-50' : ''
+                    const coberturaColor = item.riesgo === 'critico' ? 'text-red-600 font-semibold' : item.riesgo === 'alerta' ? 'text-amber-600 font-medium' : 'text-green-700'
                     return (
                       <tr key={item.id} className={`${rowColor} hover:bg-opacity-70`}>
                         <td className="px-4 py-3 font-medium text-gray-900">{item.farmaciaNombre}</td>
@@ -139,8 +137,18 @@ export default function AlertasStock() {
                           <p className="font-medium text-gray-900">{item.medicamentoNombre}</p>
                           <p className="text-xs text-gray-400">{item.codigoATC}</p>
                         </td>
-                        <td className="px-4 py-3"><span className={`font-bold text-lg ${item.stock === 0 ? 'text-red-600' : 'text-amber-600'}`}>{item.stock}</span></td>
+                        <td className="px-4 py-3">
+                          <span className={`font-bold text-lg ${item.stockDisponible === 0 ? 'text-red-600' : item.stockDisponible <= item.stockMinimo ? 'text-amber-600' : 'text-green-600'}`}>
+                            {item.stockDisponible}
+                          </span>
+                        </td>
                         <td className="px-4 py-3 text-gray-600">{item.stockMinimo}</td>
+                        <td className="px-4 py-3">
+                          <span className={`text-xs ${coberturaColor}`}>
+                            {item.diasCobertura === 0 ? 'Agotado (0 d)' : `~${item.diasCobertura} día(s)`}
+                          </span>
+                          <p className="text-[11px] text-gray-400">{item.consumoDiario} uds/día</p>
+                        </td>
                         <td className="px-4 py-3"><Badge text={badge.text} variant={badge.variant} /></td>
                         <td className="px-4 py-3 text-xs text-gray-400">{formatRelativeTime(item.ultimaActualizacion)}</td>
                         <td className="px-4 py-3">

@@ -62,3 +62,28 @@
 .animate-slide-in-right {
   animation: slide-in-right 0.3s ease-out;
 }
+
+/* Accesibilidad: escalado de tipografía y alto contraste */
+html.font-scale-large {
+  font-size: 112.5%;
+}
+
+html.font-scale-xlarge {
+  font-size: 125%;
+}
+
+html.high-contrast {
+  filter: contrast(1.22);
+}
+
+html.high-contrast a,
+html.high-contrast button {
+  outline-offset: 2px;
+}
+
+html.high-contrast a:focus-visible,
+html.high-contrast button:focus-visible,
+html.high-contrast input:focus-visible,
+html.high-contrast select:focus-visible {
+  outline: 3px solid #2563eb;
+}

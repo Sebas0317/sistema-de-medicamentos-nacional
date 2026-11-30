@@ -8,6 +8,19 @@ export default defineConfig({
     open: true,
     allowedHosts: true
   },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          'vendor-react': ['react', 'react-dom', 'react-router-dom', 'zustand'],
+          'vendor-charts': ['recharts'],
+          'vendor-maps': ['leaflet', 'react-leaflet'],
+          'vendor-pdf': ['jspdf', 'jspdf-autotable', 'html2canvas'],
+          'vendor-utils': ['lucide-react', 'zod', 'qrcode'],
+        },
+      },
+    },
+  },
   test: {
     globals: true,
     environment: 'jsdom',

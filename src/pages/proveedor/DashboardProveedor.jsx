@@ -31,6 +31,7 @@ export default function DashboardProveedor() {
   const medicamentos = useStore((s) => s.medicamentos)
   const suministros = useStore((s) => s.suministros)
   const getMedicamentosCriticos = useStore((s) => s.getMedicamentosCriticos)
+  const getPrediccionDesabastecimiento = useStore((s) => s.getPrediccionDesabastecimiento)
   const ultimoAcceso = useStore((s) => s.ultimoAcceso)
 
   const [hora, setHora] = useState(new Date().toLocaleString('es-CO'))
@@ -55,8 +56,9 @@ export default function DashboardProveedor() {
     return fecha.getMonth() === mesActual && fecha.getFullYear() === anioActual && s.proveedorId === proveedorId
   }).length
 
-  // Medicamentos críticos total
+  // Medicamentos críticos total y riesgo inminente (<= 3 días de cobertura)
   const medicamentosCriticos = criticos.length
+  const riesgoInminente = getPrediccionDesabastecimiento().filter((p) => p.riesgo === 'critico')
 
   // Lotes activos (últimos 30 días)
   const hace30Dias = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)
@@ -98,6 +100,31 @@ export default function DashboardProveedor() {
           <StatCard label="Medicamentos críticos" value={medicamentosCriticos} icon={Package} colorClass="bg-amber-100 text-amber-600" />
           <StatCard label="Total lotes activos" value={lotesActivos} icon={Layers} colorClass="bg-blue-100 text-blue-600" />
         </div>
+
+        {/* Predicción de desabastecimiento (días de cobertura) */}
+        {riesgoInminente.length > 0 && (
+          <div className="mt-6 bg-red-50 border border-red-200 rounded-xl p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <p className="text-sm font-semibold text-red-900">
+                Predicción de desabastecimiento: {riesgoInminente.length} referencia(s) con ≤ 3 días de cobertura estimada
+              </p>
+              <button onClick={() => navigate('/proveedor/alertas')} className="text-xs font-medium text-red-700 hover:underline">
+                Ver monitor predictivo →
+              </button>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              {riesgoInminente.slice(0, 3).map((item) => (
+                <div key={item.id} className="bg-white rounded-lg p-2.5 border border-red-100 text-xs">
+                  <p className="font-semibold text-gray-900 truncate">{item.medicamentoNombre}</p>
+                  <p className="text-gray-500 truncate">{item.farmaciaNombre}</p>
+                  <p className="text-red-600 font-medium mt-1">
+                    {item.diasCobertura === 0 ? 'Agotado hoy' : `~${item.diasCobertura} día(s) restantes`} ({item.stockDisponible} uds · {item.consumoDiario}/día)
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* Gráficas */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-8">

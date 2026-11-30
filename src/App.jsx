@@ -15,6 +15,8 @@ const COLOR_MAP = {
 export default function App() {
   const darkMode = useStore((s) => s.darkMode)
   const accentColor = useStore((s) => s.accentColor)
+  const fontScale = useStore((s) => s.fontScale)
+  const highContrast = useStore((s) => s.highContrast)
   const ejecutarNotificacionesProgramadas = useStore((s) => s.ejecutarNotificacionesProgramadas)
 
   useEffect(() => {
@@ -26,6 +28,17 @@ export default function App() {
   useEffect(() => {
     document.documentElement.style.setProperty('--accent', COLOR_MAP[accentColor] || COLOR_MAP.default)
   }, [accentColor])
+
+  useEffect(() => {
+    const root = document.documentElement
+    root.classList.remove('font-scale-large', 'font-scale-xlarge')
+    if (fontScale === 'large') root.classList.add('font-scale-large')
+    if (fontScale === 'xlarge') root.classList.add('font-scale-xlarge')
+  }, [fontScale])
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('high-contrast', highContrast)
+  }, [highContrast])
 
   useEffect(() => {
     const interval = setInterval(() => {
